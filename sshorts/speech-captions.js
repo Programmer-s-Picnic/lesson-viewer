@@ -16,6 +16,7 @@
   let liveSpeechUtterance = null;
 
   function normalizeSpeechText(text) {
+    if(window.VoiceDirector?.plain)return VoiceDirector.plain(text);
     return String(text || "")
       .replaceAll("<br/>", " ")
       .replace(/\s+/g, " ")
@@ -315,7 +316,7 @@
     if(!sourceText)return null;
     if(activeController)activeController.cancel();
     speechSynthesis.cancel();
-    const entries=VoiceDirector.plan(sourceText,slide,{rate});
+    const entries=VoiceDirector.plan(text,slide,{rate});
     if(!entries.length)return null;
     const voice=speechSynthesis.getVoices().find(v=>v.name===voiceName);
     const controller={onend:null,onerror:null,onstart:null,onboundary:null,cancel:null};
@@ -372,12 +373,12 @@
         controller.onboundary?.({charIndex:mapped,name:event.name});
         drawPreview(Number($("progress")?.value||0)/100);
       };
-      u.onend=()=>{if(stopped)return;timer=setTimeout(next,index<entries.length?entry.pause:0);};
+      u.onend=()=>{if(stopped)return;timer=setTimeout(next,index<entries.length?entry.pause:(entry.explicitPause??0));};
       u.onerror=event=>finish(event?.error||"speech synthesis failed");
       try{speechSynthesis.speak(u);}catch(error){finish(error?.message||"speech synthesis failed");}
     }
     // Defer start to allow onend/onerror handlers to be installed by the caller.
-    timer=setTimeout(next,0);
+    timer=setTimeout(next,entries[0]?.before||0);
     return controller;
   };
 
