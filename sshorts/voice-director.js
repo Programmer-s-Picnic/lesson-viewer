@@ -7,6 +7,24 @@ window.VoiceDirector=(()=>{
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const config=()=>({...defaults,...(state.voiceStudio||{})});
  const clean=text=>String(text||"").replace(/<br\s*\/?>/gi," ").replace(/\s+/g," ").trim();
+ const tag=/\[(?:\/?(?:normal|curious|question|excited|emphasis|serious|soft|slow|reset)|(?:pitch|volume|rate|pause)\s*=\s*\d+(?:\.\d+)?(?:\s+(?:pitch|volume|rate|pause)\s*=\s*\d+(?:\.\d+)?)*)\]/gi;
+ const presets={normal:{},curious:{pitch:1.16,volume:.8,rate:.95},question:{pitch:1.2,volume:.85,rate:.9},excited:{pitch:1.18,volume:1,rate:1.08},emphasis:{pitch:1.08,volume:1,rate:.85},serious:{pitch:.9,volume:.9,rate:.85},soft:{pitch:.95,volume:.6,rate:.9},slow:{pitch:1,volume:.85,rate:.75}};
+ const plain=text=>clean(String(text||"").replace(tag," "));
+ function marked(text){
+   const out=[];let cursor=0,settings={},offset=0,pending=0;
+   function add(raw){for(const p of clauses(raw)){if(out.length)offset++;out.push({...p,start:offset,settings:{...settings},before:pending});offset+=p.text.length;pending=0;}}
+   for(const m of String(text||"").matchAll(tag)){
+     add(String(text).slice(cursor,m.index));cursor=m.index+m[0].length;
+     const key=m[0].slice(1,-1).toLowerCase().trim();
+     if(key==="reset"||key==="normal"||key.startsWith("/"))settings={};
+     else if(Object.hasOwn(presets,key))settings={...presets[key]};
+     else for(const a of key.matchAll(/(pitch|volume|rate|pause)\s*=\s*(\d+(?:\.\d+)?)/g)){
+       if(a[1]==="pause"){if(out.length)out[out.length-1].explicitPause=clamp(+a[2],0,10000);else pending=clamp(+a[2],0,10000);}
+       else settings[a[1]]=+a[2];
+     }
+   }
+   add(String(text||"").slice(cursor));return out;
+ }
  function clauses(text){
    const source=clean(text),out=[],re=/[^.!?;:\n]+(?:[.!?;:\n]+|$)/g;let m;
    while((m=re.exec(source))){const value=m[0].trim();if(value)out.push({text:value,start:m.index+m[0].indexOf(value)});}
@@ -36,7 +54,7 @@ window.VoiceDirector=(()=>{
    const cfg=config(),style=styles[cfg.style]||styles.natural;
    const override=slide?.voiceDirections||{};
    const baseRate=clamp(Number(options.rate||slide?.speechRate||document.getElementById("ttsNarrationRate")?.value||1),.6,1.5);
-   return clauses(text).map((piece,i)=>{
+   return marked(text).map((piece,i)=>{
      const manual=override[i]||{};
      const mode=manual.mode&&manual.mode!=="auto"?manual.mode:(cfg.smart?detect(piece.text):"explain");
      const intent={explain:[0,0,0],question:[.065,.025,.04],excited:[.075,.06,.05],
@@ -48,7 +66,8 @@ window.VoiceDirector=(()=>{
      const rate=clamp(baseRate*Number(cfg.speed)/100*style[0]*(1+intent[1]*energy-contour*.2),.6,1.5);
      const volume=clamp(Number(cfg.volume)/100*style[2]+intent[2]*energy+contour*.4,.35,1);
      const pause=clamp(Math.round((75+Number(cfg.pauses)*2.5)*style[3]+(/[.!?]$/.test(piece.text)?110:0)+Number(manual.pause||0)),0,1500);
-     return {...piece,index:i,mode,spoken:dictionary(piece.text,cfg.dictionary),pitch,rate,volume,pause};
+     const value=(key,fallback,min,max)=>{const raw=piece.settings?.[key]??manual[key];return raw==null||raw===""||!Number.isFinite(Number(raw))?fallback:clamp(Number(raw),min,max);};
+     return {...piece,index:i,mode,spoken:dictionary(piece.text,cfg.dictionary),pitch:value("pitch",pitch,.5,2),rate:value("rate",rate,.5,2),volume:value("volume",volume,0,1),pause:piece.explicitPause??pause};
    });
  }
  function render(){
@@ -74,7 +93,17 @@ window.VoiceDirector=(()=>{
      pause.setAttribute("aria-label","Extra pause after sentence in milliseconds");
      pause.onchange=()=>{const target=current();if(!target)return;target.voiceDirections||={};
        target.voiceDirections[entry.index]={...(target.voiceDirections[entry.index]||{}),pause:clamp(Number(pause.value)||0,0,1500)};saveLocal();};
-     controls.append(sel,pause);label.append(summary,controls);box.append(label);
+     controls.append(sel,pause);
+     for(const [key,min,max] of [["pitch",.5,2],["volume",0,1],["rate",.5,2]]){
+       const field=document.createElement("label");field.textContent=key+" (blank = auto)";
+       const input=document.createElement("input");input.type="number";input.min=min;input.max=max;input.step=".01";
+       input.placeholder=entry[key].toFixed(2);input.value=slide.voiceDirections?.[entry.index]?.[key]??"";
+       input.onchange=()=>{slide.voiceDirections||={};const d=slide.voiceDirections[entry.index]||={};
+         if(input.value==="")delete d[key];else d[key]=clamp(Number(input.value),min,max);
+         if(slide.narrationKind==="synthesized"){slide.narrationAudio="";slide.narrationDuration=0;slide.narrationName="";slide.narrationKind="";}saveLocal();};
+       field.append(input);controls.append(field);
+     }
+     label.append(summary,controls);box.append(label);
    }
  }
  function syncControls(){
@@ -108,6 +137,6 @@ window.VoiceDirector=(()=>{
    });
    render();
  }
- return {defaults,config,clauses,plan,render,syncControls,initialize};
+ return {defaults,config,clauses,plain,plan,render,syncControls,initialize};
 })();
 window.VoiceDirector.initialize();
