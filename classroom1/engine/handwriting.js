@@ -13,3 +13,9 @@ export function lettering(text,x,y,maxWidth=480,height=30){
 // Split long segments so the teacher can stop and reposition before drawing.
 export function chunks(path,max=24){const out=[];for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/max));for(let j=0;j<n;j++)out.push([a.map((v,k)=>v+(b[k]-v)*j/n),a.map((v,k)=>v+(b[k]-v)*(j+1)/n)]);}return out;}
 export function writingX(point){return Math.max(35,Math.min(650,point[0]+(point[0]>490?-74:74)));}
+
+ // Keep the writing hand on the left of the body in screen coordinates.
+ export function writingGrip(q){return [q[0]+10,q[1]+8];}
+ export function writingReach(q,x){const g=writingGrip(q);return Math.hypot(g[0]-(x-36*(1-.32*Math.SQRT1_2)),g[1]-447)<=119;}
+ export function writingStation(points,current){const lo=Math.max(...points.map(q=>q[0]+58)),hi=Math.min(...points.map(q=>q[0]+140));const candidates=[current,...Array.from({length:Math.max(0,Math.floor((hi-lo)/2)+1)},(_,i)=>lo+2*i)].filter(x=>x>=35&&x<=715&&points.every(q=>q[0]+55<=x&&writingReach(q,x)));return candidates.sort((a,b)=>Math.abs(a-current)-Math.abs(b-current))[0]??Math.min(715,Math.max(35,points[0][0]+65));}
+ export function writingBatches(paths){const groups=[];let g=[];for(const path of paths.flatMap(p=>chunks(p,18))){if(g.length){const pts=[...g.flat(),...path];if(!pts.every(q=>writingReach(q,writingStation(pts,pts[0][0]+80))&&q[0]+55<=writingStation(pts,pts[0][0]+80))){groups.push(g);g=[];}}g.push(path);}if(g.length)groups.push(g);return groups;}

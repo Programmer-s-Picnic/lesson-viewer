@@ -47,3 +47,6 @@ Lowered board, fixed 62/60-unit two-bone arms, and segmented marker paths with r
 
 ## V0.1.17 — Multi-view character
 Visible front/profile/back views driven by turn angle (rotation defaults on; explicit false remains supported). Fixed-length arm IK, adjusted marker grip, relaxed arms, lowercase vector glyphs and step-aside after writing. Existing board geometry retained to keep writing within reach; visual verification remains necessary.
+
+## V0.1.18
+Three-quarter writing orientation, consistent screen-left writing hand, batched reachable strokes, shorter movement and writing duration, dedicated landscape board framing. Set `teacher.writingCamera: false` to retain explicit camera framing. Portrait retains its existing framing. Board proportions unchanged pending visual validation.
