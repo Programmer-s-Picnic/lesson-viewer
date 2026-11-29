@@ -1,0 +1,10 @@
+# Classroom Studio V0.1
+A browser-only classroom lesson player for Learn With Champak. No audience or students are rendered. The viewer is the student.
+## Run
+Open index.html via GitHub Pages (HTTPS) or a local HTTP server. English and Hindi demonstrations load from samples/. Choose a voice and click Play lesson. Edit the JSON, validate/apply, save or open projects. The JSON editor is the initial authoring interface.
+## Actions
+Sequential actions and parallel groups; camera (wide/board/desk/screen), enter/walk (center/whiteboard/computer/screen), speak (text or segments), write, underline, erase (index or all), type (append optional), click, run (scripted output), point, gesture (wave/point), face, wait and showText. Classroom state is retained. Project speechProfile is inherited; named voiceProfiles, scene speechProfile, action and segment settings can override it. Speech is browser TTS; installed voices vary. Captions are phrase-level and mouth motion is approximate. 
+## Export
+Landscape or portrait, 30 FPS WebM via Canvas capture + user-shared system/tab audio. The browser must actually expose its TTS in the shared audio source. Audio-track presence does not prove speech is audible; verify the resulting video. No MP4, real code execution, phoneme lip sync or automated visual lesson generation yet. Portrait camera is a crop of the classroom. No external dependencies.
+## Acceptance
+Check English/Hindi playback, voice inheritance, cancellation, board writing, typing, output appearing only after run, camera movement and WebM audio manually. Runtime browser validation remains required.
