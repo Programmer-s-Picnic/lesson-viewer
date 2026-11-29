@@ -56,7 +56,7 @@
     ));
     const elapsed = clamp01(progress) * total;
 
-    if (slide?.narrationAudio && typeof isSynthesizedNarration === "function" && isSynthesizedNarration(slide)) {
+    if (narrationSource(slide)==="audio" && slide?.narrationAudio && typeof isSynthesizedNarration === "function" && isSynthesizedNarration(slide)) {
       const lead = Number(narrationLeadIn(slide) || 0);
       const speechDuration = Math.max(.001, Number(slide.narrationDuration || 0));
 
@@ -98,7 +98,7 @@
       return { phase: "speaking", active: Math.min(wordCount - 1, liveSpeechWord) };
     }
 
-    if (slide?.narrationAudio) {
+    if (narrationSource(slide)==="audio" && slide?.narrationAudio) {
       const speechDuration = Math.max(.001, Number(slide.narrationDuration || total));
       if (elapsed > speechDuration + .15) return { phase: "hold", active: -1 };
       const fraction = clamp01(elapsed / speechDuration);
@@ -309,7 +309,7 @@
   // Boundary-aware speech synthesis. The project preview waits three seconds
   // before calling this function; once called, real word boundaries drive
   // highlighting whenever the browser provides them.
-  speakText = function speakTextWithHighlight(text, voiceName, rate = 1) {
+  speakText = function speakTextWithHighlight(text, voiceName, rate = 1, settings = effectiveSpeech(current())) {
     if (!("speechSynthesis" in window)) return null;
 
     speechSynthesis.cancel();
@@ -318,13 +318,14 @@
     if (!sourceText) return null;
 
     const utterance = new SpeechSynthesisUtterance(sourceText);
-    const voice = speechSynthesis.getVoices().find(v => v.name === voiceName);
+    const voices=speechSynthesis.getVoices();
+    const voice = voices.find(v => v.name === voiceName) || (settings.lang&&voices.find(v=>v.lang===settings.lang)) || (settings.lang&&voices.find(v=>v.lang.split("-")[0]===settings.lang.split("-")[0]));
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     }
     utterance.rate = Number(rate || 1);
-    const slide=current();utterance.pitch=Number(slide?.speechPitch??1);utterance.volume=Number(slide?.speechVolume??1);if(slide?.speechLang)utterance.lang=slide.speechLang;
+    utterance.pitch=settings.pitch;utterance.volume=settings.volume;if(settings.lang)utterance.lang=settings.lang;
 
     liveSpeechUtterance = utterance;
     liveSpeechSlideId = current()?.id || "";
@@ -363,7 +364,7 @@
       const slide = current();
       if (!slide) return;
       const text = $("narrationText").value.trim() || slide.narrationText || slide.content || "";
-      speakText(text, $("ttsNarrationVoice").value, Number($("ttsNarrationRate").value || 1));
+      const q=effectiveSpeech(slide);speakText(text,q.voice,q.rate,q);
     };
   }
 
@@ -374,8 +375,8 @@
       if (!slide) return;
       speakText(
         slide.narrationText || slide.content || "",
-        slide.speechVoice || "",
-        Number(slide.speechRate || 1)
+        effectiveSpeech(slide).voice,
+        effectiveSpeech(slide).rate
       );
     };
   }
