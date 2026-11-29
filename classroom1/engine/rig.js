@@ -11,15 +11,18 @@ export function foot(gait,i,direction,weight){const phase=((gait+i*.5)%1+1)%1,st
 export function travel(t,ramp=.16){if(t<=0)return 0;if(t>=1)return 1;const q=t<ramp?t*t/(2*ramp):t>1-ramp?1-ramp-(1-t)*(1-t)/(2*ramp):t-ramp/2;return q/(1-ramp);}
 
 // Distance-driven gait: stance foot remains stationary in world X until lift-off.
-export function legPose(x,hipY,side,distance,direction,weight=1,walking=false){
- const phase=((distance/96+(side===1?.5:0))%1+1)%1,stance=.6;
+// Neutral stance uses independent outward knee bends, not a frozen gait.
+export function legPose(x,hipY,side,distance,direction,weight=1,walking=false,profile=0){
+ const phase=((distance/112+(side===1?.5:0))%1+1)%1,stance=.62;
  const u=phase<stance?phase/stance:(phase-stance)/(1-stance);
- const offset=phase<stance?28.8-57.6*u:-28.8+57.6*(u*u*(3-2*u));
- const lift=walking&&phase>=stance?19*Math.sin(Math.PI*u)*weight:0;
- const root={x:x+side*19,y:hipY};
- const target={x:x+side*24+(walking?offset*direction*weight:0),y:644-lift};
- const q=solve(root,target,55,58,-direction,.08,2.8);
- return {root,knee:q.joint,ankle:q.end,ground:644,lift};
+ const offset=phase<stance?34.72-69.44*u:-34.72+69.44*(u*u*(3-2*u));
+ const lift=walking&&phase>=stance?18*Math.sin(Math.PI*u)*weight:0;
+ const spread=30-9*profile,root={x:x+side*22,y:hipY+12};
+ // The ground stays fixed. Neutral knees bow slightly outward, never inward.
+ const target={x:x+side*spread+(walking?offset*direction*weight:0),y:644-lift};
+ const bend=walking&&profile>.6?-direction:-side;
+ const q=solve(root,target,47,47,bend,.04,2.8);
+ return {root,knee:q.joint,ankle:q.end,ground:644,lift,phase};
 }
 export function safeFrame(rect,bounds,aspect=16/9){
  const [x,y,w,h]=rect,[l,t,r,b]=bounds;

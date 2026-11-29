@@ -59,3 +59,6 @@ Two-bone leg IK with distance-driven alternating stance/swing, knee joints and l
 
 ## V0.1.21 — Classroom redesign
 Code and output render in separate regions, with multiline result/error text and a result hold after run. Enlarged board includes a live duplicate of the reachable writing area above Champuter to improve readability. Computer actions use a seated pose, keyboard/mouse targets and desk foreground layering. Physical writing coordinates and legacy actions remain compatible. The upper board is a mirrored view, not a second physical writing surface; exact foot planting and full character redesign remain pending. Program execution is simulated.
+
+## V0.1.22 — Knees and legs only
+Independent outward neutral knee bends, wider neutral stance, 47/47-unit leg segments, thigh-aligned separate shorts hems, tapered leg strokes, shaped shoes and longer alternating gait. Seated geometry retained with the new leg styling. Classroom, face, writing and screen behavior unchanged. Exact foot planting during acceleration and perspective movement remains approximate.

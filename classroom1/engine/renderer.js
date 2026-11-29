@@ -1,7 +1,7 @@
-import {writingGrip} from "./handwriting.js?v=studio21";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=studio21";
-import {solve,legPose,safeFrame} from "./rig.js?v=studio21";
-import {mouthAt} from "./lipsync.js?v=studio21";
+import {writingGrip} from "./handwriting.js?v=legs22";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=legs22";
+import {solve,legPose,safeFrame} from "./rig.js?v=legs22";
+import {mouthAt} from "./lipsync.js?v=legs22";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -50,11 +50,17 @@ function drawMouth(c,s,x,y){
 function teacher(c,s){
  const depth=Math.max(0,Math.min(1,s.z||0)),scale=1-.16*depth,foot=652-77.8*depth; c.save();c.translate(s.x,foot);c.scale(scale,scale);c.translate(-s.x,-652);const worldMarker=s.marker;const localMarker=worldMarker?[s.x+(worldMarker[0]-s.x)/scale,652+(worldMarker[1]-foot)/scale]:null;s={...s,marker:localMarker};
  const sitting=!!s.seated,angle=s.angle||0,front=Math.cos(angle),sideView=Math.sin(angle),profile=Math.abs(sideView),back=front<-.83,bodyScale=1-.32*profile;const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin((s.gait||0)*Math.PI*2)*22*(s.gaitWeight||0):0,bob=walking?Math.abs(Math.sin((s.gait||0)*Math.PI*2))*4*(s.gaitWeight||0):0,base=652-bob+(sitting?55:0),headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
- ellipse(c,x,654,50,9,"#00000025");
- if(sitting){rect(c,x-51,544,90,14,"#475569",5);line(c,x-36,556,x-36,644,"#475569",7);line(c,x+23,556,x+23,644,"#475569",7);for(const side of [-1,1]){const root={x:x+side*18,y:hipY-18},knee={x:x+side*18+46,y:hipY-3},ankle={x:x+side*18+39,y:644};line(c,root.x,root.y,knee.x,knee.y,skin,17);line(c,knee.x,knee.y,ankle.x,ankle.y,skin,14);line(c,ankle.x,ankle.y,ankle.x+14,ankle.y,"#263547",14);}}else{ for(const side of [-1,1]){const leg=legPose(x,hipY,side,(s.gait||0)*128,s.facing||1,s.gaitWeight||0,walking);line(c,leg.root.x,leg.root.y,leg.knee.x,leg.knee.y,skin,17);line(c,leg.knee.x,leg.knee.y,leg.ankle.x,leg.ankle.y,skin,14);const dir=profile>.5?Math.sign(sideView):side;line(c,leg.ankle.x-dir*4,leg.ankle.y+2,leg.ankle.x+dir*13,leg.ankle.y+2,"#263547",14);}
-}
-
- rect(c,x-38,hipY-8,76,68,"#334155",8);rect(c,x-5,hipY+25,10,35,"#cdb99c",0);rect(c,x-44*bodyScale,shoulderY-12,88*bodyScale,112,back?"#086b96":"#0879a8",18);
+ ellipse(c,x,654,58,9,"#00000025");
+ const shoe=(ankle,dir,lift=0)=>{c.save();c.translate(ankle.x,ankle.y);c.scale(dir,1);c.rotate(-Math.min(.28,lift/70));rect(c,-8,-5,28,12,"#263547",5);rect(c,-8,4,28,3,"#17263b",1);line(c,1,-3,11,-3,"#64748b",1.3);c.restore();};
+ const limb=(leg,dir)=>{line(c,leg.root.x,leg.root.y,leg.knee.x,leg.knee.y,skin,22);line(c,leg.knee.x,leg.knee.y,leg.ankle.x,leg.ankle.y,skin,16);ellipse(c,leg.knee.x,leg.knee.y,9,9,skin);line(c,leg.knee.x-5,leg.knee.y+3,leg.knee.x+4,leg.knee.y+3,"#b78669",1.2);shoe(leg.ankle,dir,leg.lift||0);};
+ const legs=[];
+ if(sitting){rect(c,x-51,544,90,14,"#475569",5);line(c,x-36,556,x-36,644,"#475569",7);line(c,x+23,556,x+23,644,"#475569",7);for(const side of [-1,1]){const root={x:x+side*18,y:hipY-18},knee={x:x+side*18+46,y:hipY-3},ankle={x:x+side*18+39,y:644};legs.push({root,knee,ankle,side});}}
+ else for(const side of [-1,1])legs.push({...legPose(x,hipY,side,(s.gait||0)*128,s.facing||1,s.gaitWeight||0,walking,profile),side});
+ for(const leg of legs){const dir=sitting?1:profile>.6?Math.sign(sideView):leg.side;limb(leg,dir);}
+ // Separate shorts legs follow each thigh, with a hem just above the knee.
+ rect(c,x-38,hipY-8,76,23,"#334155",7);
+ for(const leg of legs){const a=leg.root,b=leg.knee;const hem={x:a.x+(b.x-a.x)*.88,y:a.y+(b.y-a.y)*.88};line(c,a.x,a.y,hem.x,hem.y,"#334155",30);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;line(c,hem.x-dy/n*13,hem.y+dx/n*13,hem.x+dy/n*13,hem.y-dx/n*13,"#475569",3);}
+ rect(c,x-44*bodyScale,shoulderY-12,88*bodyScale,112,back?"#086b96":"#0879a8",18);
  if(front>.35)text(c,"CHAMPUTER",x,shoulderY+44,11,"#fff","system-ui","center");else if(back)line(c,x,shoulderY-7,x,shoulderY+9,"#075b80",2);
  const arm=(side,tx,ty)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
  if((s.pose==="write"||s.pose==="erase")&&s.marker){arm(1,x+48,shoulderY+126); /* writing arm rendered after head */}
