@@ -1,11 +1,11 @@
-import {writingGrip} from "./handwriting.js?v=legs22";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=legs22";
-import {solve,legPose,safeFrame} from "./rig.js?v=legs22";
-import {mouthAt} from "./lipsync.js?v=legs22";
+import {writingGrip} from "./handwriting.js?v=write23";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=write23";
+import {solve,legPose,safeFrame,solveWritingArm} from "./rig.js?v=write23";
+import {mouthAt} from "./lipsync.js?v=write23";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
-export function fresh(){return {x:-90,z:0,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],ink:[],strokes:[],highlight:null,pointAt:null,speechGesture:null,code:"",output:"",outputVisible:false,outputError:false,seated:false,message:"",material:null,boardMaterial:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
+export function fresh(){return {x:-90,z:0,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],ink:[],strokes:[],highlight:null,pointAt:null,speechGesture:null,code:"",output:"",outputVisible:false,outputError:false,seated:false,message:"",material:null,boardMaterial:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null,markerLift:false};}
 const views={writing:[0,55,850,478.125],wide:[0,0,W,H],board:[0,230,800,450],desk:[490,160,790,444],screen:[510,30,770,433],boardClose:contentShot("board"),screenClose:contentShot("screen"),teacher:[385,230,510,286.875]};
 export function cameraRect(name,portrait=false){const r=views[name]||views.wide;if(!portrait||name==="boardClose"||name==="screenClose")return r.slice();const center=name==="board"?320:name==="desk"?985:name==="screen"?970:640;const h=name==="wide"?720:630;return [Math.max(0,Math.min(W-h*9/16,center-h*9/32)),name==="wide"?0:35,h*9/16,h];}
 function rect(c,x,y,w,h,fill,r=0,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -62,6 +62,7 @@ function teacher(c,s){
  for(const leg of legs){const a=leg.root,b=leg.knee;const hem={x:a.x+(b.x-a.x)*.88,y:a.y+(b.y-a.y)*.88};line(c,a.x,a.y,hem.x,hem.y,"#334155",30);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;line(c,hem.x-dy/n*13,hem.y+dx/n*13,hem.x+dy/n*13,hem.y-dx/n*13,"#475569",3);}
  rect(c,x-44*bodyScale,shoulderY-12,88*bodyScale,112,back?"#086b96":"#0879a8",18);
  if(front>.35)text(c,"CHAMPUTER",x,shoulderY+44,11,"#fff","system-ui","center");else if(back)line(c,x,shoulderY-7,x,shoulderY+9,"#075b80",2);
+ const gaze=s.marker?{x:Math.max(-2.5,Math.min(2.5,(s.marker[0]-x)/20)),y:Math.max(-2,Math.min(2,(s.marker[1]-headY)/30))}:{x:0,y:0};
  const arm=(side,tx,ty)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
  if((s.pose==="write"||s.pose==="erase")&&s.marker){arm(1,x+48,shoulderY+126); /* writing arm rendered after head */}
  else if(s.pose==="type"||s.pose==="click"){const j=Math.sin(s.time*25)*4;arm(-1,950,482+j);arm(1,s.pose==="click"?1027:987,482-j)}
@@ -72,16 +73,22 @@ function teacher(c,s){
  else{arm(-1,x-48-stride*.6,shoulderY+126);arm(1,x+48+stride*.6,shoulderY+126)}
  if(front>.65){ rect(c,x-12,headY+39,24,27,skin,8);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
  c.beginPath();c.moveTo(x-45,headY-5);c.quadraticCurveTo(x-57,headY-64,x,headY-58);c.quadraticCurveTo(x+56,headY-62,x+45,headY-5);c.lineTo(x+23,headY-32);c.quadraticCurveTo(x-8,headY-20,x-31,headY-33);c.closePath();c.fillStyle="#353e49";c.fill();
- rect(c,x-39,headY-8,33,22,null,6,"#334155");rect(c,x+6,headY-8,33,22,null,6,"#334155");line(c,x-6,headY+1,x+6,headY+1,"#334155",3);const blink=Math.floor(s.time*2)%13===12;ellipse(c,x-22,headY+3,4,blink?1:4,"#253344");ellipse(c,x+22,headY+3,4,blink?1:4,"#253344");line(c,x,headY+9,x-3,headY+20,"#b87e5e",2);
+ rect(c,x-39,headY-8,33,22,null,6,"#334155");rect(c,x+6,headY-8,33,22,null,6,"#334155");line(c,x-6,headY+1,x+6,headY+1,"#334155",3);const blink=Math.floor(s.time*2)%13===12;ellipse(c,x-22+gaze.x,headY+3+gaze.y,4,blink?1:4,"#253344");ellipse(c,x+22+gaze.x,headY+3+gaze.y,4,blink?1:4,"#253344");line(c,x,headY+9,x-3,headY+20,"#b87e5e",2);
  if(s.speaking)drawMouth(c,s,x,headY+33);else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}}
  else{
  rect(c,x-12,headY+39,24,27,skin,8);
  const hw=47-13*profile,fx=x+sideView*15;
  ellipse(c,x,headY,hw,56,back?"#353e49":"#e6b590");
  if(back){ellipse(c,x,headY-11,hw,45,"#353e49");rect(c,x-19,headY+31,38,13,"#353e49",5);ellipse(c,x-hw,headY+6,6,10,skin);ellipse(c,x+hw,headY+6,6,10,skin);}
- else{c.beginPath();c.moveTo(x-sideView*hw,headY+10);c.quadraticCurveTo(x-sideView*(hw+8),headY-53,x,headY-55);c.quadraticCurveTo(x+sideView*hw,headY-55,x+sideView*hw,headY-25);c.lineTo(x+sideView*8,headY-30);c.quadraticCurveTo(x-sideView*12,headY-12,x-sideView*hw,headY+10);c.fillStyle="#353e49";c.fill();ellipse(c,x-sideView*12,headY+8,7,11,skin);const eyeX=fx+sideView*10;rect(c,eyeX-10,headY-8,20,20,null,5,"#334155");ellipse(c,eyeX,headY+2,3,4,"#253344");line(c,fx+sideView*13,headY+6,fx+sideView*23,headY+17,"#b87e5e",2);if(s.speaking)drawMouth(c,s,fx+sideView*10,headY+30);else line(c,fx+sideView*5,headY+30,fx+sideView*15,headY+30,"#874936",2);}
+ else{c.beginPath();c.moveTo(x-sideView*hw,headY+10);c.quadraticCurveTo(x-sideView*(hw+8),headY-53,x,headY-55);c.quadraticCurveTo(x+sideView*hw,headY-55,x+sideView*hw,headY-25);c.lineTo(x+sideView*8,headY-30);c.quadraticCurveTo(x-sideView*12,headY-12,x-sideView*hw,headY+10);c.fillStyle="#353e49";c.fill();ellipse(c,x-sideView*12,headY+8,7,11,skin);const eyeX=fx+sideView*10;rect(c,eyeX-10,headY-8,20,20,null,5,"#334155");ellipse(c,eyeX+gaze.x,headY+2+gaze.y,3,4,"#253344");line(c,fx+sideView*13,headY+6,fx+sideView*23,headY+17,"#b87e5e",2);if(s.speaking)drawMouth(c,s,fx+sideView*10,headY+30);else line(c,fx+sideView*5,headY+30,fx+sideView*15,headY+30,"#874936",2);}
  }
- if((s.pose==="write"||s.pose==="erase")&&s.marker){const grip=writingGrip(s.marker),hand=arm(-1,...grip);if(s.pose==="erase")rect(c,hand[0]-25,hand[1]-19,30,15,"#536779",3);else{line(c,hand[0],hand[1],hand[0]-10,hand[1]-8,"#155c92",5);ellipse(c,hand[0]-10,hand[1]-8,2,2,"#155c92");}}c.restore();
+ if((s.pose==="write"||s.pose==="erase")&&s.marker){
+ const root={x:x-36*bodyScale,y:shoulderY+10},tip={x:s.marker[0],y:s.marker[1]-(s.markerLift?5:0)},q=solveWritingArm(root,tip);
+ line(c,root.x,root.y,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);
+ if(s.pose==="erase")rect(c,q.end.x-25,q.end.y-19,30,15,"#536779",3);
+ else{line(c,q.end.x+5,q.end.y+4,q.tip.x,q.tip.y,"#155c92",5);ellipse(c,q.tip.x,q.tip.y,2,2,"#155c92");}
+ ellipse(c,q.end.x,q.end.y,7,7,skin);line(c,q.end.x-4,q.end.y-3,q.end.x-1,q.end.y+1,"#b78669",1.3);
+ }c.restore();
 
 }
 // Teaching panel is drawn in the same canvas so it is included in recording.

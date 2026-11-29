@@ -62,3 +62,6 @@ Code and output render in separate regions, with multiline result/error text and
 
 ## V0.1.22 — Knees and legs only
 Independent outward neutral knee bends, wider neutral stance, 47/47-unit leg segments, thigh-aligned separate shorts hems, tapered leg strokes, shaped shoes and longer alternating gait. Seated geometry retained with the new leg styling. Classroom, face, writing and screen behavior unchanged. Exact foot planting during acceleration and perspective movement remains approximate.
+
+## V0.1.23 — Anatomical writing rig
+Writing-specific elbow selection prefers the lower elbow; fixed segment lengths and attached marker grip, gaze tracking, and pen-up transitions between disconnected strokes. V0.1.22 legs unchanged. The physical board and existing camera retained. Pen lift is a 2D visual cue, not true depth; visual testing still required.

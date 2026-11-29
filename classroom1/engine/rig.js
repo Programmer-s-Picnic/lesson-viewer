@@ -31,3 +31,13 @@ export function safeFrame(rect,bounds,aspect=16/9){
  if(width>1280||height>720){width=Math.min(1280,720*aspect);height=width/aspect;}
  return [Math.max(0,Math.min(1280-width,(left+right-width)/2)),Math.max(0,Math.min(720-height,(top+bottom-height)/2)),width,height];
 }
+
+ // The target is the marker tip, not the wrist. Solve to the grip, and
+ // keep the actual rendered marker attached even if the target is unreachable.
+ export function solveWritingArm(root,tip,upper=62,lower=60){
+ const grip={x:tip.x+10,y:tip.y+8};
+ const a=solve(root,grip,upper,lower,-1,.12,2.94),b=solve(root,grip,upper,lower,1,.12,2.94);
+ const score=q=>q.joint.y-3*Math.max(0,grip.y-q.joint.y)-2*Math.max(0,root.y-q.joint.y);
+ const q=score(a)>=score(b)?a:b;
+ return {...q,tip:{x:q.end.x-10,y:q.end.y-8}};
+ }
