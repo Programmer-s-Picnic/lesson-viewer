@@ -1,8 +1,8 @@
-import {mouthAt} from "./lipsync.js?v=lip8";
+import {mouthAt} from "./lipsync.js?v=material9";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
-export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
+export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",material:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
 const views={wide:[0,0,W,H],board:[0,55,800,450],desk:[490,160,790,444],screen:[510,30,770,433]};
 export function cameraRect(name,portrait=false){const r=views[name]||views.wide;if(!portrait)return r.slice();const center=name==="board"?320:name==="desk"?985:name==="screen"?970:640;const h=name==="wide"?720:630;return [Math.max(0,Math.min(W-h*9/16,center-h*9/32)),name==="wide"?0:35,h*9/16,h];}
 function rect(c,x,y,w,h,fill,r=0,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -50,4 +50,17 @@ function teacher(c,s){
  rect(c,x-39,headY-8,33,22,null,6,"#334155");rect(c,x+6,headY-8,33,22,null,6,"#334155");line(c,x-6,headY+1,x+6,headY+1,"#334155",3);const blink=Math.floor(s.time*2)%13===12;ellipse(c,x-22,headY+3,4,blink?1:4,"#253344");ellipse(c,x+22,headY+3,4,blink?1:4,"#253344");line(c,x,headY+9,x-3,headY+20,"#b87e5e",2);
  if(s.speaking)drawMouth(c,s,x,headY+33);else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}
 }
-export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/w,canvas.height/h);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe"))text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
+// Teaching panel is drawn in the same canvas so it is included in recording.
+function material(c,s,canvas){
+ const m=s.material;if(!m)return;
+ const portrait=canvas.height>canvas.width, ch=canvas.height/(canvas.width/1280);
+ const x=portrait?36:32,y=70,w=portrait?1208:890,h=portrait?Math.min(1050,ch*.52):490;
+ rect(c,x,y,w,h,"#f9fcff",12,"#075985");
+ rect(c,x,y,w,50,"#075985",10);
+ let titleSize=27;while(titleSize>15){c.font=titleSize+"px system-ui";if(c.measureText(m.title||"").width<w-32)break;titleSize--;}
+ text(c,m.title||"SQL",x+16,y+34,titleSize,"#fff");
+ if(m.kind==="image"&&m.image){const im=m.image;const scale=Math.min((w-24)/im.naturalWidth,(h-66)/im.naturalHeight);const iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.drawImage(im,x+(w-iw)/2,y+56+(h-66-ih)/2,iw,ih);}
+ else if(m.kind==="code"){const rows=String(s.code||"").split("\n");let size=Math.min(29,Math.floor((h-76)/Math.max(1,rows.length)/1.35));while(size>10){c.font=size+"px monospace";if(rows.every(v=>c.measureText(v).width<w-70))break;size--;}rect(c,x+10,y+60,w-20,h-70,"#101a2b",6);rows.forEach((v,i)=>{text(c,String(i+1),x+20,y+83+i*size*1.35,size*.65,"#8396aa","monospace");text(c,v,x+54,y+83+i*size*1.35,size,"#d5f2ff","monospace")});}
+ else if(m.kind==="text"){let size=35,rows;do{rows=wrap(c,m.text||"",w-44,size);if(rows.length*(size+10)<h-90)break;size-=2;}while(size>14);rows.forEach((v,i)=>text(c,v,x+22,y+95+i*(size+10),size,"#20364a"));}
+}
+export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/w,canvas.height/h);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; material(c,s,canvas); if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
