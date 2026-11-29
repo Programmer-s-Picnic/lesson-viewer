@@ -17,3 +17,6 @@ Male Champuter with a slight moustache, automatic front/side/back turns, explici
 
 ## V0.1.4 motion
 Distance-driven gait, alternating stance/swing, knee bend, foot lift, coordinated arm swing, eased turning and movement test. Still a 2D approximation, not a motion-capture rig.
+
+## V0.1.5 rig
+Two-bone planar IK with fixed segment lengths and bend constraints for knees and elbows, continuous travel easing, distance-based stance/swing and clamped reach. Board interaction follows marker horizontally; high targets can remain out of reach. This is not full 3D or a sitting animation.
