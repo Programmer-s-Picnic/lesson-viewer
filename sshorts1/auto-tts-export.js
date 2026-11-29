@@ -25,15 +25,10 @@
   }
 
   function voiceFor(slide) {
-    return slide?.speechVoice || $("ttsNarrationVoice")?.value || "";
+    return effectiveSpeech(slide).voice;
   }
 
-  function rateFor(slide) {
-    return Math.max(.6, Math.min(1.5,
-      Number(slide?.speechRate || 0) ||
-      Number($("ttsNarrationRate")?.value || 1) || 1
-    ));
-  }
+  function rateFor(slide) { return effectiveSpeech(slide).rate; }
 
   function stopBrowserSpeech() {
     try { speechSynthesis.cancel(); } catch (error) {}
@@ -261,6 +256,7 @@
       for (let i = 0; i < state.slides.length; i++) {
         const slide = state.slides[i];
         const mode=slide.narrationMode||"auto";
+        const profile=effectiveSpeech(slide);
         const useAudio=!!slide.narrationAudio && mode!=="tts" && mode!=="silent";
         const narration = mode==="silent"||useAudio||mode==="audio"?"":narrationFor(slide);
 
@@ -281,11 +277,11 @@
           }else await renderForDuration(frameCtx,outputCtx,previewCtx,slide,slidePlaybackDuration(slide)*1000,"full");
           continue;
         }
-        status(`Slide ${i + 1}/${state.slides.length}: 3-second lead-in…`);
+        status(`Slide ${i + 1}/${state.slides.length}: narration lead-in…`);
         await Promise.race([
           renderForDuration(
             frameCtx, outputCtx, previewCtx, slide,
-            LEAD_IN_SECONDS * 1000, "lead"
+            profile.lead * 1000, "lead"
           ),
           recorderError
         ]);
@@ -316,11 +312,11 @@
           await new Promise(resolve => setTimeout(resolve, AUDIO_DRAIN_MS));
         }
 
-        status(`Slide ${i + 1}/${state.slides.length}: speech complete — 5-second hold…`);
+        status(`Slide ${i + 1}/${state.slides.length}: speech complete — hold…`);
         await Promise.race([
           renderForDuration(
             frameCtx, outputCtx, previewCtx, slide,
-            HOLD_SECONDS * 1000, "hold"
+            profile.hold * 1000, "hold"
           ),
           recorderError
         ]);
