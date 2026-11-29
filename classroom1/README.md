@@ -20,3 +20,6 @@ Distance-driven gait, alternating stance/swing, knee bend, foot lift, coordinate
 
 ## V0.1.5 rig
 Two-bone planar IK with fixed segment lengths and bend constraints for knees and elbows, continuous travel easing, distance-based stance/swing and clamped reach. Board interaction follows marker horizontally; high targets can remain out of reach. This is not full 3D or a sitting animation.
+
+## V0.1.7 Classic Champuter
+Restored original blue-shirt character renderer and original front-facing limb proportions from the first classroom commit. Namashkar remains supported. The lesson player retains its current action compatibility; character orientation is no longer rendered by the classic character.
