@@ -1,5 +1,5 @@
 import {fresh,zones,cameraRect,draw} from "./renderer.js";
-export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText"]);
+export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
  if(p.classroom?.audience===true)throw Error("Students/audience are not supported.");
@@ -35,7 +35,8 @@ export class Player{
  case "click":s.pose="click";s.runFlash=true;await this.tween(d,()=>{},signal);s.runFlash=false;s.pose="idle";break;
  case "run":s.runFlash=true;await this.tween(d,()=>{},signal);s.output=String(a.output??"");s.runFlash=false;break;
  case "point":s.pose="point";s.target=a.target;await this.tween(d,()=>{},signal);s.pose="idle";break;
- case "gesture":s.pose=a.name==="wave"?"wave":a.name==="point"?"point":"idle";await this.tween(d,()=>{},signal);s.pose="idle";break;
+ case "namashkar":s.facing=1;s.pose="namashkar";s.progress=0;await this.tween(a.duration??2,t=>s.progress=t,signal);s.pose="idle";s.progress=0;break;
+ case "gesture":if(a.name==="namashkar"){await this.action({action:"namashkar",duration:a.duration??2},scene,signal);break;}s.pose=a.name==="wave"?"wave":a.name==="point"?"point":"idle";await this.tween(d,()=>{},signal);s.pose="idle";break;
  case "face":s.facing=1;s.pose="idle";break;
  case "wait":s.message=a.label||"";await this.tween(d,()=>{},signal);s.message="";break;
  case "showText":s.message=a.text;break;
