@@ -1,3 +1,4 @@
+import {mouthAt} from "./lipsync.js?v=lip8";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -28,10 +29,9 @@ function room(c,s){
  rect(c,1088,479,10,9,"#34485a");rect(c,1065,487,55,5,"#34485a",2);rect(c,924,481,89,12,"#dbe4ec",3);for(let i=0;i<11;i++)line(c,930+i*7,483,930+i*7,490,"#8a9bab",1);ellipse(c,1191,487,12,6,"#34485a");
 }
 function drawMouth(c,s,x,y){
- const v=s.speechClock;let shape="rest",open=0;
- if(s.speaking&&v){const age=Math.max(0,(performance.now()-v.at)/1000),rate=v.rate||1;const chars=Array.from(v.text||"");const index=Math.floor(age*11*rate);const ch=(chars[Math.min(chars.length-1,index)]||"").toLowerCase();const pulse=Math.max(0,Math.sin(age*22*rate));
- if(/[bmp\s.,!?।]/u.test(ch)){shape="closed";open=0}else if(/[ouowोौुू]/u.test(ch)){shape="round";open=4+5*pulse}else if(/[aeiouअआइईउऊएऐओऔािीेै]/u.test(ch)){shape="wide";open=4+7*pulse}else{shape="wide";open=2+4*pulse}}
- if(open>0){ellipse(c,x,y,shape==="round"?6:12,open,"#783d35");if(open>6&&shape==="wide")line(c,x-7,y-open*.45,x+7,y-open*.45,"#fff3e5",2)}else{c.beginPath();c.moveTo(x-11,y);c.quadraticCurveTo(x,y+(s.speaking?1:5),x+11,y);c.strokeStyle="#874936";c.lineWidth=2.5;c.stroke()}
+ const q=s.speaking?mouthAt(s.speechClock,performance.now()):{width:11,open:0};
+ if(q.open>.7){ellipse(c,x,y,q.width,q.open,"#783d35");if(q.open>5&&q.width>8)line(c,x-q.width*.58,y-q.open*.46,x+q.width*.58,y-q.open*.46,"#fff3e5",2);}
+ else{c.beginPath();c.moveTo(x-11,y);c.quadraticCurveTo(x,y+(s.speaking?1:5),x+11,y);c.strokeStyle="#874936";c.lineWidth=2.5;c.stroke()}
 }
 function teacher(c,s){
  const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(s.time*11)*22:0,bob=walking?Math.abs(Math.sin(s.time*11))*5:0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
@@ -48,6 +48,6 @@ function teacher(c,s){
  rect(c,x-12,headY+39,24,27,skin,8);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
  c.beginPath();c.moveTo(x-45,headY-5);c.quadraticCurveTo(x-57,headY-64,x,headY-58);c.quadraticCurveTo(x+56,headY-62,x+45,headY-5);c.lineTo(x+23,headY-32);c.quadraticCurveTo(x-8,headY-20,x-31,headY-33);c.closePath();c.fillStyle="#353e49";c.fill();
  rect(c,x-39,headY-8,33,22,null,6,"#334155");rect(c,x+6,headY-8,33,22,null,6,"#334155");line(c,x-6,headY+1,x+6,headY+1,"#334155",3);const blink=Math.floor(s.time*2)%13===12;ellipse(c,x-22,headY+3,4,blink?1:4,"#253344");ellipse(c,x+22,headY+3,4,blink?1:4,"#253344");line(c,x,headY+9,x-3,headY+20,"#b87e5e",2);
- if(s.speaking)ellipse(c,x,headY+33,11,3+Math.abs(Math.sin(s.time*17))*9,"#783d35");else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}
+ if(s.speaking)drawMouth(c,s,x,headY+33);else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}
 }
 export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/w,canvas.height/h);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe"))text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
