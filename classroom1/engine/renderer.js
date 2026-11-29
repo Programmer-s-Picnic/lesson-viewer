@@ -1,7 +1,7 @@
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
-export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
+export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
 const views={wide:[0,0,W,H],board:[0,55,800,450],desk:[490,160,790,444],screen:[510,30,770,433]};
 export function cameraRect(name,portrait=false){const r=views[name]||views.wide;if(!portrait)return r.slice();const center=name==="board"?320:name==="desk"?985:name==="screen"?970:640;const h=name==="wide"?720:630;return [Math.max(0,Math.min(W-h*9/16,center-h*9/32)),name==="wide"?0:35,h*9/16,h];}
 function rect(c,x,y,w,h,fill,r=0,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -34,20 +34,22 @@ function drawMouth(c,s,x,y){
  if(open>0){ellipse(c,x,y,shape==="round"?6:12,open,"#783d35");if(open>6&&shape==="wide")line(c,x-7,y-open*.45,x+7,y-open*.45,"#fff3e5",2)}else{c.beginPath();c.moveTo(x-11,y);c.quadraticCurveTo(x,y+(s.speaking?1:5),x+11,y);c.strokeStyle="#874936";c.lineWidth=2.5;c.stroke()}
 }
 function teacher(c,s){
- const angle=s.angle||0,back=Math.cos(angle)<-.55,side=Math.abs(Math.sin(angle)),dir=Math.sin(angle)>=0?1:-1;
- const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(s.time*11)*22:0,bob=walking?Math.abs(Math.sin(s.time*11))*5:0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
- ellipse(c,x,654,50,9,"#00000025");line(c,x-18,hipY,x-20+stride,base-8,skin,17);line(c,x+18,hipY,x+20-stride,base-8,skin,17);line(c,x-20+stride,base-6,x-33+stride,base-6,"#263547",15);line(c,x+20-stride,base-6,x+33-stride,base-6,"#263547",15);
- rect(c,x-38,hipY-8,76,68,"#334155",8);rect(c,x-5,hipY+25,10,35,"#cdb99c",0);rect(c,x-44,shoulderY-12,88,112,"#111111",18);
+ const angle=s.angle||0,back=Math.cos(angle)<-.55,side=Math.abs(Math.sin(angle)),dir=Math.sin(angle)>=0?1:-1,bodyWidth=Math.max(.48,Math.abs(Math.cos(angle))),faceWidth=Math.max(.45,Math.abs(Math.cos(angle))),gait=s.gait||0,weight=s.gaitWeight||0;
+ const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(gait*Math.PI*2)*28*weight:0,bob=walking?Math.sin(gait*Math.PI*4)*2.5*weight:0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
+ ellipse(c,x,654,50,9,"#00000025");
+ const leg=(i)=>{const phase=((gait+i*.5)%1+1)%1;const swing=phase>=.56;const u=swing?(phase-.56)/.44:phase/.56;const offset=(swing?(-1+2*(u*u*(3-2*u))):(1-2*u))*36*weight*dir;const lift=swing?Math.sin(Math.PI*u)*24*weight:0;const hx=x+(i?1:-1)*20*bodyWidth;const fx=hx+offset,fy=644-lift;const ky=hipY+57-lift*.36,kx=hx+(fx-hx)*.45+dir*lift*.45;line(c,hx,hipY,kx,ky,"#334155",30);line(c,kx,ky,fx,fy-5,skin,16);line(c,fx-dir*5,fy,fx+dir*15,fy,"#263547",14);};
+ if(walking){leg(0);leg(1)}else{for(const i of [-1,1]){const hx=x+i*20*bodyWidth;const shift=(s.turnWeight||0)*i*7;line(c,hx,hipY,hx+shift,hipY+60,"#334155",30);line(c,hx+shift,hipY+60,hx+shift,644,skin,16);line(c,hx+shift-7,644,hx+shift+10,644,"#263547",14)}}
+ rect(c,x-38*bodyWidth,hipY-8,76*bodyWidth,35,"#334155",8);rect(c,x-44*bodyWidth,shoulderY-12,88*bodyWidth,112,"#111111",18);
  if(!back){c.save();c.translate(x,0);c.scale(Math.max(.22,1-side*.72),1);c.translate(-x,0);text(c,"CHAMPUTER",x,shoulderY+18,11,"#ed514e","system-ui","center");
  rect(c,x-28,shoulderY+26,56,48,"#b8c9d1",1);rect(c,x-25,shoulderY+29,50,42,"#94acb8",1);ellipse(c,x-8,shoulderY+42,7,9,"#43576a");rect(c,x-17,shoulderY+49,20,19,"#243444",4);rect(c,x+5,shoulderY+37,18,26,"#263747",2);line(c,x-9,shoulderY+59,x+9,shoulderY+61,"#c49b80",5);c.restore();}else{line(c,x-25,shoulderY+10,x+25,shoulderY+10,"#292929",2);}
- const arm=(side,tx,ty)=>{const sx=x+side*36,sy=shoulderY+10;const ex=(sx+tx)/2+side*10,ey=(sy+ty)/2+13;line(c,sx,sy,ex,ey,skin,15);line(c,ex,ey,tx,ty,skin,13);ellipse(c,tx,ty,7,7,skin)};
+ const arm=(side,tx,ty)=>{const sx=x+side*36*bodyWidth,sy=shoulderY+10;const ex=(sx+tx)/2+side*10,ey=(sy+ty)/2+13;line(c,sx,sy,ex,ey,skin,15);line(c,ex,ey,tx,ty,skin,13);ellipse(c,tx,ty,7,7,skin)};
  if(s.pose==="write"&&s.marker){arm(-1,s.marker[0],s.marker[1]);line(c,s.marker[0],s.marker[1],s.marker[0]-10,s.marker[1]-3,"#155c92",5);arm(1,x+49,shoulderY+88)}
  else if(s.pose==="type"||s.pose==="click"){const j=Math.sin(s.time*25)*4;arm(-1,962,480+j);arm(1,s.pose==="click"?1191:984,480-j)}
  else if(s.pose==="point"){arm(1,Math.min(1195,x+135),s.target==="output"?345:220);arm(-1,x-48,shoulderY+80)}
  else if(s.pose==="namashkar"){const q=Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5);const k=Math.max(0,q);const y=shoulderY+26;arm(-1,x-55+49*k,shoulderY+88-62*k);arm(1,x+55-49*k,shoulderY+88-62*k);if(k>.85){rect(c,x-13,y-32,13,39,"#e6b590",5,"#936348");rect(c,x,y-32,13,39,"#e6b590",5,"#936348");line(c,x,y-28,x,y+4,"#936348",2)}}
  else if(s.pose==="wave"){arm(1,x+68,headY-25+Math.sin(s.time*9)*12);arm(-1,x-48,shoulderY+86)}
- else{arm(-1,x-55-stride*.6,shoulderY+88);arm(1,x+55+stride*.6,shoulderY+88)}
- rect(c,x-12,headY+39,24,27,skin,8);c.save();c.translate(x,headY);c.scale(Math.max(.65,1-side*.32),1);c.translate(-x,-headY);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
+ else{const reach=walking?stride*dir*.9:0;arm(-1,x-48*bodyWidth-reach,shoulderY+88-Math.abs(reach)*.25);arm(1,x+48*bodyWidth+reach,shoulderY+88-Math.abs(reach)*.25)}
+ rect(c,x-12,headY+39,24,27,skin,8);c.save();c.translate(x,headY);c.scale(faceWidth,1);c.translate(-x,-headY);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
  c.beginPath();c.moveTo(x-45,headY-5);c.quadraticCurveTo(x-57,headY-64,x,headY-58);c.quadraticCurveTo(x+56,headY-62,x+45,headY-5);c.lineTo(x+23,headY-32);c.quadraticCurveTo(x-8,headY-20,x-31,headY-33);c.closePath();c.fillStyle="#353e49";c.fill();
  if(back){ellipse(c,x,headY-9,45,48,"#353e49");line(c,x-26,headY+25,x+26,headY+25,"#525963",2);c.restore();return;}
  if(side>.65){const sx=x+dir*19;ellipse(c,x-dir*30,headY+7,8,12,skin);rect(c,sx-15,headY-8,30,22,null,5,"#334155");ellipse(c,sx+dir*4,headY+3,4,4,"#253344");line(c,x-dir*24,headY-1,sx-dir*15,headY-1,"#334155",2);line(c,sx+dir*8,headY+8,sx+dir*20,headY+19,"#b87e5e",3);line(c,sx+dir*5,headY+24,sx+dir*15,headY+25,"#34302e",4);drawMouth(c,s,sx+dir*9,headY+34);c.restore();return;}
