@@ -1,0 +1,14 @@
+// Single-line vector alphabet; lowercase uses smaller capitals.
+const glyphs={
+ A:"04 20 44;13 33",B:"04 00 30 41 32 02;32 43 34 04",C:"40 10 01 03 14 44",D:"04 00 30 41 43 34 04",E:"40 00 04 44;02 32",F:"40 00 04;02 32",G:"40 10 01 03 14 44 42 22",H:"00 04;40 44;02 42",I:"00 40;20 24;04 44",J:"40 43 34 14 03",K:"00 04;40 02 44",L:"00 04 44",M:"04 00 22 40 44",N:"04 00 44 40",O:"10 30 41 43 34 14 03 01 10",P:"04 00 30 41 32 02",Q:"10 30 41 43 34 14 03 01 10;22 44",R:"04 00 30 41 32 02;22 44",S:"40 10 01 12 32 43 34 04",T:"00 40;20 24",U:"00 03 14 34 43 40",V:"00 24 40",W:"00 14 22 34 40",X:"00 44;40 04",Y:"00 22 40;22 24",Z:"00 40 04 44",
+ 0:"10 30 41 43 34 14 03 01 10",1:"11 20 24;14 34",2:"01 10 30 41 42 04 44",3:"00 40 22 42 43 34 04",4:"00 02 42;40 44",5:"40 00 02 32 43 34 04",6:"40 10 01 03 14 34 43 32 02",7:"00 40 14",8:"10 30 41 32 12 01 10;12 03 14 34 43 32",9:"42 12 01 10 30 41 43 34 04",
+ "-":"02 42","=":"01 41;03 43","+":"02 42;20 24",".":"24 24",",":"24 13",":":"21 21;23 23","?":"00 30 41 22 23;24 24","!":"20 23;24 24","/":"04 40","(":"30 11 13 34",")":"10 31 33 14"
+};
+export function lettering(text,x,y,maxWidth=480,height=30){
+ const chars=Array.from(text),step=Math.min(height*.85,maxWidth/Math.max(1,chars.length)),h=Math.min(height,step*1.35);
+ if(chars.some(ch=>ch!==" "&&!glyphs[ch.toUpperCase()]))return null;
+ const paths=[];chars.forEach((ch,i)=>{if(ch===" ")return;const small=/[a-z]/.test(ch),hh=h*(small?.74:1);for(const stroke of glyphs[ch.toUpperCase()].split(";"))paths.push(stroke.split(" ").map(p=>[x+i*step+Number(p[0])*step*.18,y-hh+Number(p[1])*hh/4]));});return {paths,width:chars.length*step,height:h};
+}
+// Split long segments so the teacher can stop and reposition before drawing.
+export function chunks(path,max=24){const out=[];for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/max));for(let j=0;j<n;j++)out.push([a.map((v,k)=>v+(b[k]-v)*j/n),a.map((v,k)=>v+(b[k]-v)*(j+1)/n)]);}return out;}
+export function writingX(point){return Math.max(35,Math.min(650,point[0]+(point[0]>490?-74:74)));}

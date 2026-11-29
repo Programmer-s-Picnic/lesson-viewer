@@ -41,3 +41,6 @@ Classic teacher stays beside teaching surfaces, instead of sliding with the mark
 
 ## Intelligent Director Phase 1
 Opt in with `"director": {"enabled": true}` at project level, or `"director": true` on a scene. Use `"director": false` on a scene to override. Scenes containing explicit choreography or parallel groups are preserved as authored. The director selects camera and facing from content and narration intent (`introduce`, `ask`, `summarize`), and alternates repeated explanatory gestures with rest. Existing projects remain unchanged by default. Teacher rotation still requires `teacher.renderRotation`. This is a local rules-based director, not an external AI service.
+
+## V0.1.16 — Reachable whiteboard writing
+Lowered board, fixed 62/60-unit two-bone arms, and segmented marker paths with repositioning. Latin letters and digits use a simple single-line vector alphabet (lowercase is small-cap); unsupported scripts retain progressive text rendering. Three text rows fit the board; the next write clears it. Existing action names are unchanged.
