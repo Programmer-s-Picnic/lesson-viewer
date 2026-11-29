@@ -16,7 +16,7 @@ export function speechEnvelope(clock,now){if(!clock)return 0;const age=Math.max(
  // Opt-in deterministic director. Explicit scene choreography takes precedence.
  export function directScene(scene, project) {
    if (!(scene.director ?? project.director?.enabled) || scene.director === false) return scene.actions;
-   const list=scene.actions, manual=list.some(a=>["camera","walk","enter","turn","face","point","gesture","namashkar"].includes(a.action)||a.parallel);
+   const list=scene.actions, manual=list.some(a=>["camera","walk","enter","turn","face","point","gesture"].includes(a.action)||a.parallel);
    if(manual)return list;
    let focus="teacher", camera=null, previousGesture=null;
    const out=[];
@@ -24,6 +24,8 @@ export function speechEnvelope(clock,now){if(!clock)return 0;const age=Math.max(
      const target=a.target==="whiteboard"||a.target==="board"||["write","drawDiagram","underline","erase"].includes(a.action)?"board":
        ["type","run","click"].includes(a.action)||["screen","output"].includes(a.target)||a.action==="showMaterial"?"screen":null;
      if(target)focus=target;
+     if(a.action==="namashkar"){out.push({action:"camera",target:"wide",duration:.55},{action:"walk",target:"center",duration:1},a);camera="wide";focus="teacher";continue;}
+     if(a.action==="type"||a.action==="click"){out.push({action:"camera",target:"wide",duration:.55},{action:"walk",target:"computer",duration:1});camera="wide";out.push(a);continue;}
      if(a.action==="speak"){
        const segments=(a.segments||[{text:a.text}]).map(seg=>{
          const style=seg.style||a.style;
@@ -40,7 +42,7 @@ export function speechEnvelope(clock,now){if(!clock)return 0;const age=Math.max(
        out.push({...a,segments});continue;
      }
      if(target&&["write","drawDiagram","type","run","showMaterial"].includes(a.action)){
-       if(camera!==target){out.push({action:"camera",target,auto:true,duration:.65});camera=target;}
+       if(camera!==target){out.push({action:"camera",target:"wide",duration:.65});camera="wide";}
      }
      out.push(a);
    }
