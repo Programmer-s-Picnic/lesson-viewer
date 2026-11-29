@@ -65,3 +65,6 @@ Independent outward neutral knee bends, wider neutral stance, 47/47-unit leg seg
 
 ## V0.1.23 — Anatomical writing rig
 Writing-specific elbow selection prefers the lower elbow; fixed segment lengths and attached marker grip, gaze tracking, and pen-up transitions between disconnected strokes. V0.1.22 legs unchanged. The physical board and existing camera retained. Pen lift is a 2D visual cue, not true depth; visual testing still required.
+
+## V0.1.24 — Profile and shirt branding
+Mirrored vector side profile with shaped forehead, nose, lips, chin, ear, hairline and spectacle arm; profile blink, gaze and mouth animation. Champuter label remains readable on front, profile and rear of shirt. No changes to arm/leg rig or lesson actions. Browser visual checks pending.

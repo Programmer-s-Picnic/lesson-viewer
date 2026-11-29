@@ -1,7 +1,7 @@
-import {writingGrip} from "./handwriting.js?v=write23";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=write23";
-import {solve,legPose,safeFrame,solveWritingArm} from "./rig.js?v=write23";
-import {mouthAt} from "./lipsync.js?v=write23";
+import {writingGrip} from "./handwriting.js?v=profile24";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=profile24";
+import {solve,legPose,safeFrame,solveWritingArm} from "./rig.js?v=profile24";
+import {mouthAt} from "./lipsync.js?v=profile24";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -61,7 +61,9 @@ function teacher(c,s){
  rect(c,x-38,hipY-8,76,23,"#334155",7);
  for(const leg of legs){const a=leg.root,b=leg.knee;const hem={x:a.x+(b.x-a.x)*.88,y:a.y+(b.y-a.y)*.88};line(c,a.x,a.y,hem.x,hem.y,"#334155",30);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;line(c,hem.x-dy/n*13,hem.y+dx/n*13,hem.x+dy/n*13,hem.y-dx/n*13,"#475569",3);}
  rect(c,x-44*bodyScale,shoulderY-12,88*bodyScale,112,back?"#086b96":"#0879a8",18);
- if(front>.35)text(c,"CHAMPUTER",x,shoulderY+44,11,"#fff","system-ui","center");else if(back)line(c,x,shoulderY-7,x,shoulderY+9,"#075b80",2);
+ if(back)line(c,x,shoulderY-7,x,shoulderY+9,"#075b80",2);
+ // Keep the brand readable at every orientation, including the back.
+ c.save();c.font="bold 11px system-ui";const label="Champuter",tw=c.measureText(label).width,available=76*bodyScale;c.translate(x,shoulderY+44);c.scale(Math.min(1,available/tw),1);c.fillStyle="#fff";c.textAlign="center";c.textBaseline="alphabetic";c.fillText(label,0,0);c.restore();
  const gaze=s.marker?{x:Math.max(-2.5,Math.min(2.5,(s.marker[0]-x)/20)),y:Math.max(-2,Math.min(2,(s.marker[1]-headY)/30))}:{x:0,y:0};
  const arm=(side,tx,ty)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
  if((s.pose==="write"||s.pose==="erase")&&s.marker){arm(1,x+48,shoulderY+126); /* writing arm rendered after head */}
@@ -77,10 +79,22 @@ function teacher(c,s){
  if(s.speaking)drawMouth(c,s,x,headY+33);else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}}
  else{
  rect(c,x-12,headY+39,24,27,skin,8);
- const hw=47-13*profile,fx=x+sideView*15;
- ellipse(c,x,headY,hw,56,back?"#353e49":"#e6b590");
- if(back){ellipse(c,x,headY-11,hw,45,"#353e49");rect(c,x-19,headY+31,38,13,"#353e49",5);ellipse(c,x-hw,headY+6,6,10,skin);ellipse(c,x+hw,headY+6,6,10,skin);}
- else{c.beginPath();c.moveTo(x-sideView*hw,headY+10);c.quadraticCurveTo(x-sideView*(hw+8),headY-53,x,headY-55);c.quadraticCurveTo(x+sideView*hw,headY-55,x+sideView*hw,headY-25);c.lineTo(x+sideView*8,headY-30);c.quadraticCurveTo(x-sideView*12,headY-12,x-sideView*hw,headY+10);c.fillStyle="#353e49";c.fill();ellipse(c,x-sideView*12,headY+8,7,11,skin);const eyeX=fx+sideView*10;rect(c,eyeX-10,headY-8,20,20,null,5,"#334155");ellipse(c,eyeX+gaze.x,headY+2+gaze.y,3,4,"#253344");line(c,fx+sideView*13,headY+6,fx+sideView*23,headY+17,"#b87e5e",2);if(s.speaking)drawMouth(c,s,fx+sideView*10,headY+30);else line(c,fx+sideView*5,headY+30,fx+sideView*15,headY+30,"#874936",2);}
+ const hw=47-13*profile;
+ if(back){ellipse(c,x,headY,hw,56,"#e6b590");ellipse(c,x,headY-10,hw,46,"#353e49");rect(c,x-19,headY+29,38,15,"#353e49",7);ellipse(c,x-hw,headY+6,6,10,skin);ellipse(c,x+hw,headY+6,6,10,skin);}
+ else{
+ // Mirror a true sagittal silhouette for left and right. Nose and lips
+ // extend beyond the facial outline instead of being drawn on an oval.
+ const dir=sideView<0?-1:1;
+ c.save();c.translate(x,headY);c.scale(dir,1);
+ c.beginPath();c.moveTo(-32,-15);c.bezierCurveTo(-38,-52,-10,-62,14,-52);c.bezierCurveTo(31,-46,35,-29,32,-14);
+ c.quadraticCurveTo(31,-5,40,7);c.quadraticCurveTo(43,12,35,14);c.lineTo(29,16);c.quadraticCurveTo(34,22,30,24);c.quadraticCurveTo(33,28,27,31);c.quadraticCurveTo(28,43,15,48);c.quadraticCurveTo(-2,52,-14,36);c.quadraticCurveTo(-32,25,-32,-15);c.closePath();c.fillStyle="#e6b590";c.fill();
+ c.beginPath();c.moveTo(-32,15);c.bezierCurveTo(-45,-12,-35,-53,-10,-57);c.bezierCurveTo(12,-62,32,-49,34,-27);c.lineTo(31,-21);c.quadraticCurveTo(20,-34,8,-31);c.quadraticCurveTo(-3,-20,-15,-19);c.lineTo(-16,6);c.quadraticCurveTo(-22,16,-32,15);c.fillStyle="#353e49";c.fill();
+ ellipse(c,-14,9,9,13,skin);c.beginPath();c.moveTo(-17,3);c.quadraticCurveTo(-8,0,-12,14);c.strokeStyle="#a76f54";c.lineWidth=1.6;c.stroke();
+ line(c,-10,-1,12,-4,"#334155",2.5);rect(c,12,-11,19,20,null,5,"#334155");line(c,15,-17,27,-18,"#59453b",2);
+ const blink=Math.floor(s.time*2)%13===12;ellipse(c,23+gaze.x*dir*.5,0+gaze.y,3,blink?1:3.7,"#253344");
+ if(s.speaking){const q=mouthAt(s.speechClock,performance.now());ellipse(c,29,25,Math.min(5,q.width*.4),Math.max(.8,q.open*.65),"#783d35");}else line(c,25,25,31,24,"#874936",1.8);
+ c.restore();
+ }
  }
  if((s.pose==="write"||s.pose==="erase")&&s.marker){
  const root={x:x-36*bodyScale,y:shoulderY+10},tip={x:s.marker[0],y:s.marker[1]-(s.markerLift?5:0)},q=solveWritingArm(root,tip);
