@@ -1,8 +1,8 @@
-import {mouthAt} from "./lipsync.js?v=material9";
+import {mouthAt} from "./lipsync.js?v=surfaces10";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
-export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",material:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
+export function fresh(){return {x:-90,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],code:"",output:"",message:"",material:null,boardMaterial:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null};}
 const views={wide:[0,0,W,H],board:[0,55,800,450],desk:[490,160,790,444],screen:[510,30,770,433]};
 export function cameraRect(name,portrait=false){const r=views[name]||views.wide;if(!portrait)return r.slice();const center=name==="board"?320:name==="desk"?985:name==="screen"?970:640;const h=name==="wide"?720:630;return [Math.max(0,Math.min(W-h*9/16,center-h*9/32)),name==="wide"?0:35,h*9/16,h];}
 function rect(c,x,y,w,h,fill,r=0,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -23,6 +23,8 @@ function room(c,s){
  rect(c,710,130,495,153,"#17263b",5);clipped(c,717,137,480,140,()=>{s.code.split("\n").forEach((v,i)=>{text(c,String(i+1),723,167+i*31,17,"#8396aa","monospace");text(c,v,755,167+i*31,25,"#b9e5ff","monospace")});if(s.pose==="type"){const rows=s.code.split("\n"),last=rows.at(-1);c.font="25px monospace";if(Math.floor(s.time*3)%2)rect(c,755+c.measureText(last).width,146+(rows.length-1)*31,3,25,"#fbbf24")}});
  rect(c,710,294,495,79,"#1d3146",5);text(c,"OUTPUT",724,315,15,"#a9bdcc");text(c,s.output||"—",724,354,34,s.output?"#86efac":"#72869a","monospace");
  rect(c,1015,103,190,23,s.runFlash?"#16a34a":"#276e54",4);text(c,"▶ RUN",1110,120,15,"#fff","system-ui","center");
+ if(s.material)material(c,s.material,s,691,89,536,301,false);
+ if(s.boardMaterial)material(c,s.boardMaterial,s,59,95,518,288,true);
  // desk and monitor
  ellipse(c,1020,645,200,21,"#00000018");rect(c,885,512,17,128,"#6d4c36",4);rect(c,1182,512,17,128,"#6d4c36",4);rect(c,859,492,366,25,"#805d45",5);rect(c,868,486,350,13,"#ba9270",4);
  rect(c,1014,403,158,76,"#34485a",5);rect(c,1020,409,146,61,"#d9ecf6",3);text(c,"Python",1030,429,13,"#075985");clipped(c,1024,432,140,34,()=>s.code.split("\n").slice(-2).forEach((v,i)=>text(c,v,1027,445+i*13,10,"#183447","monospace")));
@@ -51,16 +53,15 @@ function teacher(c,s){
  if(s.speaking)drawMouth(c,s,x,headY+33);else{c.beginPath();c.moveTo(x-13,headY+30);c.quadraticCurveTo(x,headY+42,x+13,headY+30);c.strokeStyle="#874936";c.lineWidth=3;c.stroke()}
 }
 // Teaching panel is drawn in the same canvas so it is included in recording.
-function material(c,s,canvas){
- const m=s.material;if(!m)return;
- const portrait=canvas.height>canvas.width, ch=canvas.height/(canvas.width/1280);
- const x=portrait?36:32,y=70,w=portrait?1208:890,h=portrait?Math.min(1050,ch*.52):490;
- rect(c,x,y,w,h,"#f9fcff",12,"#075985");
- rect(c,x,y,w,50,"#075985",10);
- let titleSize=27;while(titleSize>15){c.font=titleSize+"px system-ui";if(c.measureText(m.title||"").width<w-32)break;titleSize--;}
- text(c,m.title||"SQL",x+16,y+34,titleSize,"#fff");
- if(m.kind==="image"&&m.image){const im=m.image;const scale=Math.min((w-24)/im.naturalWidth,(h-66)/im.naturalHeight);const iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.drawImage(im,x+(w-iw)/2,y+56+(h-66-ih)/2,iw,ih);}
- else if(m.kind==="code"){const rows=String(s.code||"").split("\n");let size=Math.min(29,Math.floor((h-76)/Math.max(1,rows.length)/1.35));while(size>10){c.font=size+"px monospace";if(rows.every(v=>c.measureText(v).width<w-70))break;size--;}rect(c,x+10,y+60,w-20,h-70,"#101a2b",6);rows.forEach((v,i)=>{text(c,String(i+1),x+20,y+83+i*size*1.35,size*.65,"#8396aa","monospace");text(c,v,x+54,y+83+i*size*1.35,size,"#d5f2ff","monospace")});}
- else if(m.kind==="text"){let size=35,rows;do{rows=wrap(c,m.text||"",w-44,size);if(rows.length*(size+10)<h-90)break;size-=2;}while(size>14);rows.forEach((v,i)=>text(c,v,x+22,y+95+i*(size+10),size,"#20364a"));}
+function material(c,m,s,x,y,w,h,board){
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ rect(c,x,y,w,h,board?"#fcfdfd":"#101a2b",3);
+ const header=29;let size=18;c.font=size+"px system-ui";while(size>10&&c.measureText(m.title||"").width>w-20){size--;c.font=size+"px system-ui";}
+ text(c,m.title||"",x+10,y+20,size,board?"#155c92":"#d5f2ff");
+ const bx=x+8,by=y+header,bw=w-16,bh=h-header-8;
+ if(m.kind==="image"&&m.image){const im=m.image,scale=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;c.fillStyle="#fff";c.fillRect(bx,by,bw,bh);if(board){const q=m.progress??1;c.beginPath();c.rect(ix,iy,iw*q,ih);c.clip()}c.drawImage(im,ix,iy,iw,ih);}
+ else if(m.kind==="code"){const rows=String(s.code||"").split("\n");let fs=Math.max(9,Math.min(22,Math.floor((bh-6)/Math.max(1,rows.length)/1.25)));while(fs>8){c.font=fs+"px monospace";if(rows.every(v=>c.measureText(v).width<bw-28))break;fs--;}rows.forEach((v,i)=>{text(c,String(i+1),bx+2,by+fs+i*fs*1.25,fs*.7,"#8396aa","monospace");text(c,v,bx+24,by+fs+i*fs*1.25,fs,"#d5f2ff","monospace")});}
+ else {let fs=24,rows;do{rows=wrap(c,m.text||"",bw-10,fs);if(rows.length*(fs+5)<bh)break;fs--;}while(fs>10);rows.forEach((v,i)=>text(c,v,bx+5,by+fs+i*(fs+5),fs,board?"#155c92":"#d5f2ff"));}
+ c.restore();
 }
-export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/w,canvas.height/h);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; material(c,s,canvas); if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
+export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/w,canvas.height/h);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
