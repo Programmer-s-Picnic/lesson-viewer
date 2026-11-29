@@ -1,4 +1,4 @@
-import {Player,validate,voiceSettings} from "./engine/player.js?v=pose6";
+import {Player,validate,voiceSettings} from "./engine/player.js?v=classic7";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i)));
 let project,busy=false,recording=null;
@@ -7,7 +7,7 @@ function saveLocal(){try{localStorage.setItem(key,JSON.stringify(project))}catch
 function voices(){const select=$("voice"),chosen=project?.speechProfile?.voice||"";select.replaceChildren(new Option("Automatic language voice",""));for(const v of globalThis.speechSynthesis?.getVoices()||[])select.add(new Option(v.name+" ("+v.lang+")",v.name));if(chosen&&![...select.options].some(o=>o.value===chosen))select.add(new Option(chosen+" (unavailable)",chosen));select.value=chosen}
 function setProject(p){validate(p);project=p;player.setProject(p);const q=voiceSettings(p);voices();for(const k of ["lang","rate","pitch","volume"])$(k).value=q[k];$("scenes").replaceChildren(...p.scenes.map(s=>{const li=document.createElement("li");li.textContent=s.title||s.type;return li}));$("json").value=JSON.stringify(p,null,2);saveLocal();status("Ready: "+(p.project?.title||"Classroom lesson"))}
 function setBusy(value){busy=value;for(const id of ["play","testNamashkar","testMotion","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save"])$(id).disabled=value;$("json").readOnly=value}
-async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=pose6",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
+async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=classic7",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
 function syncVoice(){if(!project)return;project.speechProfile={...project.speechProfile,voice:$("voice").value,lang:$("lang").value,rate:Number($("rate").value),pitch:Number($("pitch").value),volume:Number($("volume").value)};$("json").value=JSON.stringify(project,null,2);saveLocal()}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 $("english").onclick=()=>demo("en");$("hindi").onclick=()=>demo("hi");
