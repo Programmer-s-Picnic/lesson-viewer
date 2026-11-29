@@ -1,0 +1,2 @@
+# EduShorts Maker 1
+Separate upgrade of the uploaded editor. Active scripts only. Per-slide narration source, pitch, volume and language; mixed export prefers attached audio; manual export uses deadline scheduling. Legacy project JSON accepted, separate autosave key. Browser TTS still requires system audio capture. WebM only; captions for recorded speech remain approximate. Browser acceptance tests required. No backend or paid APIs.
