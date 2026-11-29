@@ -8,3 +8,6 @@ Sequential actions and parallel groups; camera (wide/board/desk/screen), enter/w
 Landscape or portrait, 30 FPS WebM via Canvas capture + user-shared system/tab audio. The browser must actually expose its TTS in the shared audio source. Audio-track presence does not prove speech is audible; verify the resulting video. No MP4, real code execution, phoneme lip sync or automated visual lesson generation yet. Portrait camera is a crop of the classroom. No external dependencies.
 ## Acceptance
 Check English/Hindi playback, voice inheritance, cancellation, board writing, typing, output appearing only after run, camera movement and WebM audio manually. Runtime browser validation remains required.
+
+## Champuter outfit and Namashkar
+Black T-shirt with red CHAMPUTER lettering and stylized computer-user print based on the supplied shirt. Use `{ "action": "namashkar", "duration": 2.5 }` or a gesture named `namashkar`. Both addition demos greet and close with the pose.
