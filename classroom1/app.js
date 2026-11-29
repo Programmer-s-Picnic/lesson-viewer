@@ -1,4 +1,4 @@
-import {Player,validate,voiceSettings} from "./engine/player.js";
+import {Player,validate,voiceSettings} from "./engine/player.js?v=namaskar2";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i)));
 let project,busy=false,recording=null;
@@ -6,8 +6,8 @@ const key="lwc-classroom1-v1";
 function saveLocal(){try{localStorage.setItem(key,JSON.stringify(project))}catch(e){status("Autosave unavailable; save JSON manually.")}}
 function voices(){const select=$("voice"),chosen=project?.speechProfile?.voice||"";select.replaceChildren(new Option("Automatic language voice",""));for(const v of globalThis.speechSynthesis?.getVoices()||[])select.add(new Option(v.name+" ("+v.lang+")",v.name));if(chosen&&![...select.options].some(o=>o.value===chosen))select.add(new Option(chosen+" (unavailable)",chosen));select.value=chosen}
 function setProject(p){validate(p);project=p;player.setProject(p);const q=voiceSettings(p);voices();for(const k of ["lang","rate","pitch","volume"])$(k).value=q[k];$("scenes").replaceChildren(...p.scenes.map(s=>{const li=document.createElement("li");li.textContent=s.title||s.type;return li}));$("json").value=JSON.stringify(p,null,2);saveLocal();status("Ready: "+(p.project?.title||"Classroom lesson"))}
-function setBusy(value){busy=value;for(const id of ["play","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save"])$(id).disabled=value;$("json").readOnly=value}
-async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json");if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
+function setBusy(value){busy=value;for(const id of ["play","testNamashkar","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save"])$(id).disabled=value;$("json").readOnly=value}
+async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=namaskar2",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
 function syncVoice(){if(!project)return;project.speechProfile={...project.speechProfile,voice:$("voice").value,lang:$("lang").value,rate:Number($("rate").value),pitch:Number($("pitch").value),volume:Number($("volume").value)};$("json").value=JSON.stringify(project,null,2);saveLocal()}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 $("english").onclick=()=>demo("en");$("hindi").onclick=()=>demo("hi");
@@ -17,6 +17,7 @@ $("save").onclick=()=>{if(project)download(new Blob([JSON.stringify(project,null
 for(const k of ["voice","lang","rate","pitch","volume"])$(k).onchange=syncVoice;
 globalThis.speechSynthesis?.addEventListener("voiceschanged",voices);
 $("testVoice").onclick=async()=>{if(!project||busy)return;setBusy(true);const c=new AbortController();player.controller=c;try{await player.speak($("lang").value==="hi-IN"?"लर्न विद चंपक में आपका स्वागत है।":"Welcome to Learn With Champak.",voiceSettings(project),c.signal);status("Voice test complete.")}catch(e){status(e.message)}finally{if(player.controller===c)player.controller=null;player.render();setBusy(false)}};
+$("testNamashkar").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,scenes:[{title:"Namashkar test",actions:[{action:"camera",target:"wide"},{action:"walk",target:"center",duration:.4},{action:"namashkar",duration:5}]}]});await player.play();status("Namashkar test complete.")}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};
 $("orientation").onchange=()=>player.resize($("orientation").value==="portrait");
 $("play").onclick=async()=>{if(!project||busy)return;setBusy(true);try{await player.play()}catch(e){status(e.message)}finally{setBusy(false)}};
 $("stop").onclick=()=>{player.stop();if(recording?.state==="recording")recording.stop();status("Stopped.")};
