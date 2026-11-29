@@ -53,3 +53,6 @@ Three-quarter writing orientation, consistent screen-left writing hand, batched 
 
 ## V0.1.19
 Depth movement scales the teacher near the board; consecutive board actions keep the teacher in the writing zone. Duster passes animate erase, with full clearing at completion. Tighter landscape framing and smaller profile hair. Board dimensions retained to avoid new reach regressions; visual and timing tests pending.
+
+## V0.1.20 — Character rig and safe framing
+Two-bone leg IK with distance-driven alternating stance/swing, knee joints and lifted swing foot. Landscape camera expands to include teacher bounds except intentional content close-ups. Writing reveal returns to wide view. Profile hair silhouette refined. Camera safety can be disabled with teacher.cameraSafety=false. Exact no-slip gait, obstruction elimination and board redesign remain future work.

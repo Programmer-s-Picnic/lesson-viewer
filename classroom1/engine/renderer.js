@@ -1,7 +1,7 @@
-import {writingGrip} from "./handwriting.js?v=depth19";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=depth19";
-import {solve} from "./rig.js?v=depth19";
-import {mouthAt} from "./lipsync.js?v=depth19";
+import {writingGrip} from "./handwriting.js?v=rig20";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=rig20";
+import {solve,legPose,safeFrame} from "./rig.js?v=rig20";
+import {mouthAt} from "./lipsync.js?v=rig20";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -43,7 +43,9 @@ function drawMouth(c,s,x,y){
 function teacher(c,s){
  const depth=Math.max(0,Math.min(1,s.z||0)),scale=1-.16*depth,foot=652-77.8*depth; c.save();c.translate(s.x,foot);c.scale(scale,scale);c.translate(-s.x,-652);const worldMarker=s.marker;const localMarker=worldMarker?[s.x+(worldMarker[0]-s.x)/scale,652+(worldMarker[1]-foot)/scale]:null;s={...s,marker:localMarker};
  const angle=s.angle||0,front=Math.cos(angle),sideView=Math.sin(angle),profile=Math.abs(sideView),back=front<-.83,bodyScale=1-.32*profile;const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin((s.gait||0)*Math.PI*2)*22*(s.gaitWeight||0):0,bob=walking?Math.abs(Math.sin((s.gait||0)*Math.PI*2))*4*(s.gaitWeight||0):0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
- ellipse(c,x,654,50,9,"#00000025");line(c,x-18,hipY,x-20+stride,base-8,skin,17);line(c,x+18,hipY,x+20-stride,base-8,skin,17);line(c,x-20+stride,base-6,x-33+stride,base-6,"#263547",15);line(c,x+20-stride,base-6,x+33-stride,base-6,"#263547",15);
+ ellipse(c,x,654,50,9,"#00000025");
+ for(const side of [-1,1]){const leg=legPose(x,hipY,side,(s.gait||0)*128,s.facing||1,s.gaitWeight||0,walking);line(c,leg.root.x,leg.root.y,leg.knee.x,leg.knee.y,skin,17);line(c,leg.knee.x,leg.knee.y,leg.ankle.x,leg.ankle.y,skin,14);const dir=profile>.5?Math.sign(sideView):side;line(c,leg.ankle.x-dir*4,leg.ankle.y+2,leg.ankle.x+dir*13,leg.ankle.y+2,"#263547",14);}
+
  rect(c,x-38,hipY-8,76,68,"#334155",8);rect(c,x-5,hipY+25,10,35,"#cdb99c",0);rect(c,x-44*bodyScale,shoulderY-12,88*bodyScale,112,back?"#086b96":"#0879a8",18);
  if(front>.35)text(c,"CHAMPUTER",x,shoulderY+44,11,"#fff","system-ui","center");else if(back)line(c,x,shoulderY-7,x,shoulderY+9,"#075b80",2);
  const arm=(side,tx,ty)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
@@ -63,7 +65,7 @@ function teacher(c,s){
  const hw=47-13*profile,fx=x+sideView*15;
  ellipse(c,x,headY,hw,56,back?"#353e49":"#e6b590");
  if(back){ellipse(c,x,headY-11,hw,45,"#353e49");rect(c,x-19,headY+31,38,13,"#353e49",5);ellipse(c,x-hw,headY+6,6,10,skin);ellipse(c,x+hw,headY+6,6,10,skin);}
- else{ellipse(c,x-sideView*13,headY-26,hw*.78,29,"#353e49");ellipse(c,x-sideView*12,headY+8,7,11,skin);const eyeX=fx+sideView*10;rect(c,eyeX-10,headY-8,20,20,null,5,"#334155");ellipse(c,eyeX,headY+2,3,4,"#253344");line(c,fx+sideView*13,headY+6,fx+sideView*23,headY+17,"#b87e5e",2);if(s.speaking)drawMouth(c,s,fx+sideView*10,headY+30);else line(c,fx+sideView*5,headY+30,fx+sideView*15,headY+30,"#874936",2);}
+ else{c.beginPath();c.moveTo(x-sideView*hw,headY+10);c.quadraticCurveTo(x-sideView*(hw+8),headY-53,x,headY-55);c.quadraticCurveTo(x+sideView*hw,headY-55,x+sideView*hw,headY-25);c.lineTo(x+sideView*8,headY-30);c.quadraticCurveTo(x-sideView*12,headY-12,x-sideView*hw,headY+10);c.fillStyle="#353e49";c.fill();ellipse(c,x-sideView*12,headY+8,7,11,skin);const eyeX=fx+sideView*10;rect(c,eyeX-10,headY-8,20,20,null,5,"#334155");ellipse(c,eyeX,headY+2,3,4,"#253344");line(c,fx+sideView*13,headY+6,fx+sideView*23,headY+17,"#b87e5e",2);if(s.speaking)drawMouth(c,s,fx+sideView*10,headY+30);else line(c,fx+sideView*5,headY+30,fx+sideView*15,headY+30,"#874936",2);}
  }
  if((s.pose==="write"||s.pose==="erase")&&s.marker){const grip=writingGrip(s.marker),hand=arm(-1,...grip);if(s.pose==="erase")rect(c,hand[0]-25,hand[1]-19,30,15,"#536779",3);else{line(c,hand[0],hand[1],hand[0]-10,hand[1]-8,"#155c92",5);ellipse(c,hand[0]-10,hand[1]-8,2,2,"#155c92");}}c.restore();
 
@@ -80,4 +82,4 @@ function material(c,m,s,x,y,w,h,board){
  else {let fs=24,rows;do{rows=wrap(c,m.text||"",bw-10,fs);if(rows.length*(fs+5)<bh)break;fs--;}while(fs>10);rows.forEach((v,i)=>text(c,v,bx+5,by+fs+i*(fs+5),fs,board?"#155c92":"#d5f2ff"));}
  c.restore();
 }
-export function draw(canvas,s,project){const c=canvas.getContext("2d");const [x,y,w,h]=s.cameraRect; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();const fit=Math.min(canvas.width/w,canvas.height/h);c.fillStyle="#102d4c";c.fillRect(0,0,canvas.width,canvas.height);c.translate((canvas.width-w*fit)/2,(canvas.height-h*fit)/2);c.scale(fit,fit);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
+export function draw(canvas,s,project){const c=canvas.getContext("2d");const depth=s.z||0,k=1-.16*depth,foot=652-77.8*depth,portrait=canvas.height>canvas.width;let frame=s.cameraRect;if(project.teacher?.cameraSafety!==false&&!portrait&&!["boardClose","screenClose"].includes(s.camera)&&s.x>=0){const bounds=[Math.max(0,s.x-82*k),Math.max(0,foot-360*k),Math.min(1280,s.x+82*k),Math.min(720,foot+16)];frame=safeFrame(frame,bounds);if(s.camera==="writing"&&s.x<=655)frame=safeFrame([0,210,690,388.125],bounds);}const [x,y,w,h]=frame; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();const fit=Math.min(canvas.width/w,canvas.height/h);c.fillStyle="#102d4c";c.fillRect(0,0,canvas.width,canvas.height);c.translate((canvas.width-w*fit)/2,(canvas.height-h*fit)/2);c.scale(fit,fit);c.translate(-x,-y);room(c,s);teacher(c,s);c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}

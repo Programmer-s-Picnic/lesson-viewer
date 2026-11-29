@@ -1,8 +1,8 @@
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=depth19";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=depth19";
-import {visemes} from "./lipsync.js?v=depth19";
-import {travel} from "./rig.js?v=depth19";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=depth19";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=rig20";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=rig20";
+import {visemes} from "./lipsync.js?v=rig20";
+import {travel} from "./rig.js?v=rig20";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=rig20";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -33,7 +33,7 @@ export class Player{
  async depth(to,signal){const s=this.state,from=s.z||0;if(Math.abs(from-to)<.001)return;s.pose="walk";await this.tween(.55,t=>{s.z=from+(to-from)*travel(t);s.gait=t*1.2;s.gaitWeight=Math.sin(Math.PI*t)},signal);s.z=to;s.gaitWeight=0;s.pose="idle";}
  async writingCamera(signal){await this.depth(1,signal);if(this.project?.teacher?.writingCamera===false||this.portrait)return;const s=this.state,from=s.cameraRect.slice(),to=[0,210,690,388.125];if(to.every((v,i)=>Math.abs(v-from[i])<1))return;s.camera="writing";await this.tween(.4,t=>{const k=t*t*(3-2*t);s.cameraRect=from.map((v,i)=>v+(to[i]-v)*k)},signal);}
  async trace(paths,d,signal,color,owner){const s=this.state,batches=writingBatches(paths),all=batches.flat(),len=q=>Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),length=all.reduce((n,q)=>n+len(q),0);await this.turn("writing",signal);for(const group of batches){const pts=group.flat();const to=writingStation(pts,s.x);await this.moveWriting(to,signal);s.pose="write";const records=group.map(path=>({path,progress:0,color,owner}));s.ink.push(...records);const weights=group.map(q=>Math.max(1,len(q))),total=weights.reduce((a,b)=>a+b,0);await this.tween(Math.max(.06,d*.78*group.reduce((n,q)=>n+len(q),0)/Math.max(1,length)),t=>{let remaining=t*total;for(let k=0;k<records.length;k++){const q=records[k],v=Math.max(0,Math.min(1,remaining/weights[k]));q.progress=v;if(v>0)s.marker=partialPath(q.path,v).at(-1);remaining-=weights[k];}},signal);}s.marker=null;s.pose="idle";}
- async revealBoard(signal){await this.moveWriting(640,signal);await this.depth(0,signal);await this.turn("camera",signal);}
+ async revealBoard(signal){await this.moveWriting(640,signal);await this.depth(0,signal);if(this.state.camera==="writing")await this.action({action:"camera",target:"wide",duration:.5},{},signal);await this.turn("camera",signal);}
  async action(a,scene,signal){this.check(signal);const s=this.state;if(a.parallel){await Promise.all(a.parallel.map(b=>this.action(b,scene,signal)));return}const d=a.duration??1;
  if((s.z||0)>0&&!["write","underline","drawDiagram","erase","wait","camera","highlight"].includes(a.action))await this.revealBoard(signal);
  switch(a.action){

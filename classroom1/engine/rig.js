@@ -9,3 +9,22 @@ export function solve(root,target,l1,l2,bend=1,minAngle=.12,maxAngle=2.94){
 export function foot(gait,i,direction,weight){const phase=((gait+i*.5)%1+1)%1,stance=.60,sw=phase>=stance,u=sw?(phase-stance)/(1-stance):phase/stance;
  const smooth=u*u*(3-2*u);return {offset:(sw?-1+2*smooth:1-2*u)*38.4*direction*weight,lift:sw?Math.sin(Math.PI*u)*20*weight:0};}
 export function travel(t,ramp=.16){if(t<=0)return 0;if(t>=1)return 1;const q=t<ramp?t*t/(2*ramp):t>1-ramp?1-ramp-(1-t)*(1-t)/(2*ramp):t-ramp/2;return q/(1-ramp);}
+
+// Distance-driven gait: stance foot remains stationary in world X until lift-off.
+export function legPose(x,hipY,side,distance,direction,weight=1,walking=false){
+ const phase=((distance/96+(side===1?.5:0))%1+1)%1,stance=.6;
+ const u=phase<stance?phase/stance:(phase-stance)/(1-stance);
+ const offset=phase<stance?28.8-57.6*u:-28.8+57.6*(u*u*(3-2*u));
+ const lift=walking&&phase>=stance?19*Math.sin(Math.PI*u)*weight:0;
+ const root={x:x+side*19,y:hipY};
+ const target={x:x+side*24+(walking?offset*direction*weight:0),y:644-lift};
+ const q=solve(root,target,55,58,-direction,.08,2.8);
+ return {root,knee:q.joint,ankle:q.end,ground:644,lift};
+}
+export function safeFrame(rect,bounds,aspect=16/9){
+ const [x,y,w,h]=rect,[l,t,r,b]=bounds;
+ const left=Math.min(x,l),top=Math.min(y,t),right=Math.max(x+w,r),bottom=Math.max(y+h,b);
+ let width=Math.max(right-left,(bottom-top)*aspect),height=width/aspect;
+ if(width>1280||height>720){width=Math.min(1280,720*aspect);height=width/aspect;}
+ return [Math.max(0,Math.min(1280-width,(left+right-width)/2)),Math.max(0,Math.min(720-height,(top+bottom-height)/2)),width,height];
+}
