@@ -71,3 +71,6 @@ Mirrored vector side profile with shaped forehead, nose, lips, chin, ear, hairli
 
 ## V0.1.25 — Forward arm poses
 Speaking gestures use a dedicated projected forward-arm pose model (rest, explain, support, question, emphasis), keeping elbows near shoulders and projecting hands toward the viewer. Typing and clicking use desk-level wrist targets and compact elbow poses; pointing prefers a lower elbow. Writing IK, legs and profile remain unchanged. Forward poses are stylized 2.5D projections, not a full articulated 3D skeleton. Browser playback still requires visual verification.
+
+## V0.1.26 — Board wiping
+Alternating continuous horizontal duster passes, reach-planned repositioning, wider felt pad and progressive contact trail on both board views. Indexed erase keeps the existing final removal semantics; fallback content is masked during wiping. Visual playback pending.

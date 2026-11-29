@@ -1,8 +1,8 @@
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=forward25";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=forward25";
-import {visemes} from "./lipsync.js?v=forward25";
-import {travel} from "./rig.js?v=forward25";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=forward25";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=wipe26";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=wipe26";
+import {visemes} from "./lipsync.js?v=wipe26";
+import {travel} from "./rig.js?v=wipe26";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=wipe26";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -43,7 +43,20 @@ export class Player{
  case "speak":{const segments=a.segments||[{text:a.text}];const base=voiceSettings(this.project,scene,a);await this.tween(base.lead,()=>{},signal);for(const segment of segments){const q=voiceSettings(this.project,scene,a,segment);s.speechGesture=segment.gesture==="rest"?null:segment.gesture||gestureFor(segment.text,segment.style||a.style);await this.speak(segment.text,q,signal);s.speechGesture=null;await this.tween(clamp(segment.pauseAfter,0,0,60),()=>{},signal)}await this.tween(base.hold,()=>{},signal);break}
  case "write":{s.boardMaterial=null;await this.writingCamera(signal);await this.turn("writing",signal);if(s.board.length>=3){s.board=[];s.ink=[];s.strokes=[];}const y=365+s.board.length*55,item={text:"",y,vector:false};s.board.push(item);const letters=lettering(a.text,82,y);if(letters){item.vector=true;item.text=a.text;item.width=letters.width;await this.trace(letters.paths,d,signal,undefined,item);}else{const chars=Array.from(a.text),ctx=this.canvas.getContext("2d");ctx.font="27px Comic Sans MS, cursive";for(let i=0;i<chars.length;i++){const prefix=chars.slice(0,i+1).join("");const x=Math.min(565,82+ctx.measureText(prefix).width);await this.moveWriting(writingStation([[x,y]],s.x),signal);s.pose="write";s.marker=[x,y];item.text=prefix;await this.tween(d/Math.max(1,chars.length),()=>{},signal);}item.width=Math.min(480,ctx.measureText(a.text).width);s.marker=null;s.pose="idle";}if(!a.keepWriting)await this.revealBoard(signal);break}
  case "underline":if(s.board.length){const item=s.board.at(-1);await this.writingCamera(signal);await this.turn("writing",signal);await this.trace([[[82,item.y+7],[82+(item.width||100),item.y+7]]],d,signal,"#e35b45",item);if(!a.keepWriting)await this.revealBoard(signal);}break;
- case "erase":{await this.writingCamera(signal);await this.turn("writing",signal);const indexed=Number.isInteger(a.index),item=indexed?s.board[a.index]:null,y=item?.y??405;const rows=indexed?[y-10]:[350,400,450,478];for(const yy of rows){for(let x=90;x<=550;x+=92){await this.moveWriting(writingStation([[x,yy]],s.x),signal);s.pose="erase";s.marker=[x,yy];await this.tween(Math.max(.035,d/(rows.length*6)),t=>{s.marker=[x-35+70*t,yy];},signal);const left=x-46,right=x+46;s.ink=s.ink.filter(v=>((indexed&&v.owner!==item)||!v.path.every(q=>q[0]>=left-18&&q[0]<=right+18&&Math.abs(q[1]-yy)<35)));}}s.marker=null;s.pose="idle";if(indexed){s.board.splice(a.index,1);s.ink=s.ink.filter(v=>v.owner!==item);}else{s.board=[];s.ink=[];s.strokes=[];s.boardMaterial=null;}if(!a.keepWriting)await this.revealBoard(signal);break}
+ case "erase":{
+ await this.writingCamera(signal);await this.turn("writing",signal);const indexed=Number.isInteger(a.index),item=indexed?s.board[a.index]:null;if(indexed&&!item)break;
+ const rows=indexed?[item.y-15,item.y+4]:[344,370,396,422,448,474],left=79,right=560;
+ const distance=right-left,steps=8;let prev=null;
+ s.markerLift=false;s.eraseTrail=[];
+ for(let row=0;row<rows.length;row++){const yy=rows[row],dir=row%2?-1:1;
+ for(let k=0;k<steps;k++){const aX=dir>0?left+distance*k/steps:right-distance*k/steps,bX=dir>0?left+distance*(k+1)/steps:right-distance*(k+1)/steps;
+ const from=[aX,yy],to=[bX,yy];await this.moveWriting(writingStation([from,to],s.x),signal);s.pose="erase";s.marker=from;
+ await this.tween(Math.max(.10,d/(rows.length*steps)),t=>{const x=aX+(bX-aX)*t,y=yy+2*Math.sin(t*Math.PI);s.marker=[x,y];if(!prev||Math.hypot(x-prev[0],y-prev[1])>3){s.eraseTrail.push([x,y]);prev=[x,y];}
+ // Remove vector segments as the pad actually passes across them.
+ s.ink=s.ink.filter(v=>indexed&&v.owner!==item||!v.path.every(q=>Math.abs(q[0]-x)<23&&Math.abs(q[1]-y)<15));},signal);
+ }}
+ s.marker=null;s.eraseTrail=[];s.pose="idle";if(indexed){s.board.splice(a.index,1);s.ink=s.ink.filter(v=>v.owner!==item);}else{s.board=[];s.ink=[];s.strokes=[];s.boardMaterial=null;}if(!a.keepWriting)await this.revealBoard(signal);break}
+
  case "type":{if(a.autoPosition!==false&&Math.abs(s.x-zones.computer)>5)await this.action({action:"walk",target:"computer",duration:1},scene,signal);await this.turn("computer",signal);const start=a.append?s.code:"";const chars=Array.from(a.text);s.seated=true;s.outputVisible=false;s.output="";s.outputError=false;s.pose="type";await this.tween(d,t=>s.code=start+chars.slice(0,Math.ceil(chars.length*t)).join(""),signal);s.pose="idle";break}
  case "click":if(Math.abs(s.x-zones.computer)>5)await this.action({action:"walk",target:"computer",duration:1},scene,signal);await this.turn("computer",signal);s.seated=true;s.pose="click";s.runFlash=true;await this.tween(d,()=>{},signal);s.runFlash=false;s.pose="idle";break;
  case "run":s.runFlash=true;await this.tween(d,()=>{},signal);s.output=String(a.error??a.output??"");s.outputError=!!a.error;s.outputVisible=true;s.runFlash=false;await this.tween(Math.max(1.5,a.hold??2),()=>{},signal);break;

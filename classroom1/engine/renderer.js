@@ -1,11 +1,11 @@
-import {writingGrip} from "./handwriting.js?v=forward25";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=forward25";
-import {solve,legPose,safeFrame,solveWritingArm,forwardArm,downElbow} from "./rig.js?v=forward25";
-import {mouthAt} from "./lipsync.js?v=forward25";
+import {writingGrip} from "./handwriting.js?v=wipe26";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=wipe26";
+import {solve,legPose,safeFrame,solveWritingArm,forwardArm,downElbow} from "./rig.js?v=wipe26";
+import {mouthAt} from "./lipsync.js?v=wipe26";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
-export function fresh(){return {x:-90,z:0,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],ink:[],strokes:[],highlight:null,pointAt:null,speechGesture:null,code:"",output:"",outputVisible:false,outputError:false,seated:false,message:"",material:null,boardMaterial:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null,markerLift:false};}
+export function fresh(){return {x:-90,z:0,pose:"idle",facing:1,angle:0,gait:0,gaitWeight:0,turnWeight:0,mouth:0,speechClock:null,board:[],ink:[],strokes:[],highlight:null,pointAt:null,speechGesture:null,code:"",output:"",outputVisible:false,outputError:false,seated:false,message:"",material:null,boardMaterial:null,caption:"",speaking:false,camera:"wide",cameraRect:[0,0,W,H],time:0,progress:0,target:"",underline:false,runFlash:false,marker:null,markerLift:false,eraseTrail:[]};}
 const views={writing:[0,55,850,478.125],wide:[0,0,W,H],board:[0,230,800,450],desk:[490,160,790,444],screen:[510,30,770,433],boardClose:contentShot("board"),screenClose:contentShot("screen"),teacher:[385,230,510,286.875]};
 export function cameraRect(name,portrait=false){const r=views[name]||views.wide;if(!portrait||name==="boardClose"||name==="screenClose")return r.slice();const center=name==="board"?320:name==="desk"?985:name==="screen"?970:640;const h=name==="wide"?720:630;return [Math.max(0,Math.min(W-h*9/16,center-h*9/32)),name==="wide"?0:35,h*9/16,h];}
 function rect(c,x,y,w,h,fill,r=0,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -36,6 +36,7 @@ function room(c,s){
  if(s.boardMaterial)material(c,s.boardMaterial,s,59,95,518,396,true);
  for(const v of s.strokes){const cmd=v.cmd;if(cmd.kind==="text"){const [x,y]=locate("board",cmd.x,cmd.y);text(c,Array.from(cmd.text||"").slice(0,Math.ceil(Array.from(cmd.text||"").length*v.progress)).join(""),x,y,cmd.size||19,"#155c92");}else{const paths=strokePaths(cmd);paths.forEach((path,i)=>{const q=partialPath(path,Math.max(0,Math.min(1,v.progress*paths.length-i)));for(let j=1;j<q.length;j++)line(c,...q[j-1],...q[j],"#155c92",3);});}}
  if((s.ink.length||s.board.length||s.strokes.length)&&!s.boardMaterial){clipped(c,67,143,505,173,()=>{c.translate(0,-177);for(const item of s.board){if(!item.vector)text(c,item.text,82,item.y,27,"#155c92","Comic Sans MS, cursive");}for(const v of s.ink){const q=partialPath(v.path,v.progress);for(let i=1;i<q.length;i++)line(c,...q[i-1],...q[i],v.color||"#155c92",3);}for(const v of s.strokes){const cmd=v.cmd;if(cmd.kind==="text"){const [x,y]=locate("board",cmd.x,cmd.y);text(c,cmd.text,x,y,cmd.size||19,"#155c92");}else for(const path of strokePaths(cmd)){const q=partialPath(path,v.progress);for(let i=1;i<q.length;i++)line(c,...q[i-1],...q[i],"#155c92",3);}}});}
+ if(s.eraseTrail?.length&&!s.boardMaterial){for(const offset of [0,-177]){clipped(c,67,330+offset,505,155,()=>{for(const [x,y] of s.eraseTrail)rect(c,x-22,y-14+offset,44,28,offset?"#f0f6fa":"#fcfdfd",2);});}}
  if(s.highlight){const q=s.highlight;const [x,y]=locate(q.target,q.x,q.y),[x2,y2]=locate(q.target,q.x+q.w,q.y+q.h);rect(c,x,y,x2-x,y2-y,"#fbbf2428",4,"#f59e0b");}
  // desk and monitor
  ellipse(c,1020,645,200,21,"#00000018");rect(c,885,512,17,128,"#6d4c36",4);rect(c,1182,512,17,128,"#6d4c36",4);rect(c,859,492,366,25,"#805d45",5);rect(c,868,486,350,13,"#ba9270",4);
@@ -101,7 +102,7 @@ function teacher(c,s){
  if((s.pose==="write"||s.pose==="erase")&&s.marker){
  const root={x:x-36*bodyScale,y:shoulderY+10},tip={x:s.marker[0],y:s.marker[1]-(s.markerLift?5:0)},q=solveWritingArm(root,tip);
  line(c,root.x,root.y,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);
- if(s.pose==="erase")rect(c,q.end.x-25,q.end.y-19,30,15,"#536779",3);
+ if(s.pose==="erase"){rect(c,q.tip.x-22,q.tip.y-14,44,28,"#334155",5);rect(c,q.tip.x-20,q.tip.y-12,40,23,"#d6b88a",4);rect(c,q.tip.x-12,q.tip.y-7,24,12,"#536779",4);}
  else{line(c,q.end.x+5,q.end.y+4,q.tip.x,q.tip.y,"#155c92",5);ellipse(c,q.tip.x,q.tip.y,2,2,"#155c92");}
  ellipse(c,q.end.x,q.end.y,7,7,skin);line(c,q.end.x-4,q.end.y-3,q.end.x-1,q.end.y+1,"#b78669",1.3);
  }c.restore();
