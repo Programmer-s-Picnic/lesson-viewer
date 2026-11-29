@@ -20,6 +20,7 @@ const defaults = {
   brandColor: "#075985",
   accentColor: "#f59e0b",
   logo: "",
+  speechProfile:{voice:"",rate:1,pitch:1,volume:1,lang:"",lead:0.5,hold:1},
   slides: [],
   current: 0
 };
@@ -147,7 +148,7 @@ function makeSlide(type, heading="", content=""){
     image:"",
     imageFit:"contain",
     speechVoice:"",
-    speechRate:1, speechPitch:1, speechVolume:1, narrationMode:"auto", speechLang:"",
+    speechRate:1, speechPitch:1, speechVolume:1, narrationMode:"tts", speechLang:"", speechOverride:false,
     narrationText:slideContent.replaceAll("<br/>","\n"),
     narrationAudio:"",
     narrationName:"",
@@ -251,12 +252,31 @@ function slidePlaybackDuration(slide){
   return Math.max(1,Number(slide.duration||1));
 }
 
+function effectiveSpeech(slide){
+  const profile={...defaults.speechProfile,...state.speechProfile};
+  const override=slide?.speechOverride ?? !!(slide?.speechVoice || slide?.speechLang || (slide?.speechRate!=null&&Number(slide.speechRate)!==1) || (slide?.speechPitch!=null&&Number(slide.speechPitch)!==1) || (slide?.speechVolume!=null&&Number(slide.speechVolume)!==1));
+  const bounded=(v,f,min,max)=>Number.isFinite(Number(v))&&v!==""&&v!=null?Math.max(min,Math.min(max,Number(v))):f;
+  return {voice:override&&slide.speechVoice?slide.speechVoice:profile.voice||"",lang:override&&slide.speechLang?slide.speechLang:profile.lang||"",rate:bounded(override?slide.speechRate:profile.rate,1,.6,1.5),pitch:bounded(override?slide.speechPitch:profile.pitch,1,0,2),volume:bounded(override?slide.speechVolume:profile.volume,1,0,1),lead:bounded(profile.lead,.5,0,10),hold:bounded(profile.hold,1,0,10),override};
+}
+function narrationSource(s){
+  const mode=s.narrationMode||"auto";
+  return mode==="silent"?"silent":mode==="audio"?"audio":mode==="auto"&&s.narrationAudio?"audio":"tts";
+}
+function narrationScript(s){return String(s.narrationText||s.content||s.heading||"").replaceAll("<br/>"," ").trim();}
+function syncSpeechProfile(){
+  const profile={...defaults.speechProfile,...state.speechProfile};
+  for(const key of ["voice","rate","pitch","volume","lang","lead","hold"]){const el=$("projectSpeech_"+key);if(!el)continue;if(key==="voice"&&profile[key]&&![...el.options].some(o=>o.value===profile[key]))el.add(new Option(profile[key]+" (unavailable)",profile[key]));el.value=profile[key];}
+}
 function syncSetup(){
+  syncSpeechProfile();
   ["projectTitle","subject","teacherName","channelName","website","brandColor","accentColor"].forEach(k=>{
     if($(k)) $(k).value = state[k] ?? "";
   });
 }
 function readSetup(){
+  state.speechProfile={...defaults.speechProfile,...state.speechProfile};
+  for(const key of ["voice","rate","pitch","volume","lang","lead","hold"]){const el=$("projectSpeech_"+key);if(el)state.speechProfile[key]=["voice","lang"].includes(key)?el.value:Number(el.value);}
+
   ["projectTitle","subject","teacherName","channelName","website","brandColor","accentColor"].forEach(k=>{
     if($(k)) state[k] = $(k).value.trim();
   });
@@ -300,7 +320,11 @@ function loadEditor(){
   $("language").value=s.language||"python";
   $("imageFit").value=s.imageFit||"contain";
   $("imageMotion").value=s.imageMotion||"none";
+  if(s.speechVoice&&![...$("speechVoice").options].some(o=>o.value===s.speechVoice))$("speechVoice").add(new Option(s.speechVoice+" (unavailable)",s.speechVoice));
   $("speechVoice").value=s.speechVoice||"";
+  $("speechOverride").checked=effectiveSpeech(s).override;
+  $("slideVoiceControls").hidden=!$("speechOverride").checked;
+  $("effectiveVoice").textContent="Effective voice: "+(effectiveSpeech(s).voice||"Browser default");
   $("speechRate").value=s.speechRate||1;
   $("speechRateOut").value=`${Number(s.speechRate||1).toFixed(1).replace(".0","")}×`;
   $("narrationText").value=s.narrationText ?? s.content ?? "";
@@ -814,12 +838,13 @@ function stopMicRecording(){if(recording?.rec.state!=="inactive")recording.rec.s
 
 function loadSpeechVoices(){
   const voices=speechSynthesis?.getVoices?.()||[];
-  for(const id of ["speechVoice","ttsNarrationVoice"]){
+  for(const id of ["speechVoice","ttsNarrationVoice","projectSpeech_voice"]){
     const select=$(id);if(!select)continue;
-    const chosen=select.value;
+    const chosen=id==="projectSpeech_voice"?(state.speechProfile?.voice||select.value):id==="speechVoice"?(current()?.speechVoice||select.value):select.value;
     select.innerHTML='<option value="">Browser default</option>';
     voices.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=`${v.name} (${v.lang})`;select.appendChild(o);});
-    if([...select.options].some(o=>o.value===chosen))select.value=chosen;
+    if(chosen&&![...select.options].some(o=>o.value===chosen))select.add(new Option(chosen+" (unavailable)",chosen));
+    select.value=chosen;
   }
 }
 function speakText(text,voiceName,rate=1){
@@ -848,11 +873,11 @@ async function recordSynthesizedSpeech(){
     const rec=mime?new MediaRecorder(audioStream,{mimeType:mime}):new MediaRecorder(audioStream);
     const chunks=[];
     rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    const voiceName=$("ttsNarrationVoice").value;
-    const rate=$("ttsNarrationRate").value;
+    const profile=effectiveSpeech(target);const voiceName=profile.voice;
+    const rate=profile.rate;
     const u=new SpeechSynthesisUtterance(text);
     const voice=speechSynthesis.getVoices().find(v=>v.name===voiceName);
-    if(voice){u.voice=voice;u.lang=voice.lang;}u.rate=Number(rate||1);u.pitch=Number(target.speechPitch??1);u.volume=Number(target.speechVolume??1);if(target.speechLang)u.lang=target.speechLang;
+    if(voice){u.voice=voice;u.lang=voice.lang;}u.rate=Number(rate||1);u.pitch=profile.pitch;u.volume=profile.volume;if(profile.lang)u.lang=profile.lang;
     const stopped=new Promise(resolve=>{rec.onstop=resolve;});
     rec.start(100);
     await new Promise(r=>setTimeout(r,120));
@@ -903,7 +928,7 @@ async function playProject(){
       const s=current();
       normalizeNarrationTiming(s);
 
-      const hasRecorded=!!s.narrationAudio && !["silent","tts"].includes(s.narrationMode);
+      const hasRecorded=narrationSource(s)==="audio"&&!!s.narrationAudio;
       const isSynthRecorded=hasRecorded&&isSynthesizedNarration(s);
       const recordedLead=isSynthRecorded?narrationLeadIn(s):0;
       const recordedHold=isSynthRecorded?narrationHoldAfter(s):0;
@@ -911,8 +936,9 @@ async function playProject(){
 
       // A spoken slide without recorded narration uses live speech synthesis:
       // 3 second lead-in, speech to completion, 5 second hold.
-      const liveSynth=!hasRecorded&&s.narrationMode!=="silent"&&(s.narrationMode==="tts"||s.type==="spoken");
-      const leadSeconds=(isSynthRecorded||liveSynth)?SYNTH_SPEECH_LEAD_IN:0;
+      const liveSynth=narrationSource(s)==="tts"&&!!narrationScript(s);
+      const profile=effectiveSpeech(s);
+      const leadSeconds=liveSynth?profile.lead:isSynthRecorded?recordedLead:0;
 
       const slideStart=performance.now();
       let audioStarted=false;
@@ -956,9 +982,9 @@ async function playProject(){
         if(liveSynth&&!liveSpeechStarted&&elapsed>=leadSeconds){
           liveSpeechStarted=true;
           liveUtterance=speakText(
-            s.narrationText||s.content,
-            s.speechVoice,
-            s.speechRate
+            narrationScript(s),
+            profile.voice,
+            profile.rate
           );
           if(liveUtterance){
             const oldEnd=liveUtterance.onend;
@@ -1000,14 +1026,15 @@ async function playProject(){
         }else if(liveSynth){
           // We do not guess the end of browser TTS. Wait for its actual onend,
           // then hold the completed slide for five full seconds.
+          if(!liveSpeechEndedAt&&elapsed>profile.lead+Math.max(30,narrationScript(s).length*.25)) {speechSynthesis.cancel();liveSpeechEndedAt=now;status("Speech timed out on slide "+(i+1));}
           if(liveSpeechEndedAt){
-            finished=(now-liveSpeechEndedAt)>=SYNTH_SPEECH_HOLD_AFTER*1000;
+            finished=(now-liveSpeechEndedAt)>=profile.hold*1000;
           }
           // Give animations a stable progress scale while actual TTS length is unknown.
           visualDuration=Math.max(
             Number(s.duration||1),
-            leadSeconds+5,
-            elapsed+(liveSpeechEndedAt?SYNTH_SPEECH_HOLD_AFTER:2)
+            leadSeconds+profile.hold,
+            elapsed+(liveSpeechEndedAt?profile.hold:2)
           );
         }else{
           visualDuration=Math.max(1,Number(s.duration||1));
@@ -1060,7 +1087,7 @@ async function buildAudioTimeline(){
     // duration is much more reliable than WebM metadata for system-audio TTS.
     for(let i=0;i<state.slides.length;i++){
       const s=state.slides[i];
-      if(!s.narrationAudio||["silent","tts"].includes(s.narrationMode))continue;
+      if(!s.narrationAudio||narrationSource(s)!=="audio")continue;
       const buffer=await decodeAudio(decodeCtx,s.narrationAudio);
       narrationBuffers.set(i,buffer);
 
@@ -1124,6 +1151,7 @@ async function buildAudioTimeline(){
 async function exportVideo(){
   if(exporting)return status("A video export is already running.");
   if(!state.slides.length)return status("Add slides before exporting.");
+  if(state.slides.some(s=>narrationSource(s)==="tts"&&narrationScript(s)))return status("Enable mixed narration export for synthesized speech.");
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return status("Video export is unsupported.");
   exporting=true;$("videoBtn").disabled=true;$("videoBtn").textContent="Exporting…";
   cancelAnimationFrame(previewAnimationId);previewAnimationId=0;
@@ -1320,6 +1348,9 @@ $("guideBtn").onclick=()=>$("guideDialog").showModal();
 $("closeGuideBtn").onclick=$("doneGuideBtn").onclick=()=>$("guideDialog").close();
 
 bindEditor();
+$("speechOverride").onchange=()=>{const s=current();if(!s)return;s.speechOverride=$("speechOverride").checked;if(s.speechOverride){const profile=effectiveSpeech(null);if(!s.speechVoice)s.speechVoice=profile.voice;if(!s.speechLang)s.speechLang=profile.lang;}renderAll();};
+for(const key of ["voice","rate","pitch","volume","lang","lead","hold"])$("projectSpeech_"+key).onchange=()=>{saveLocal();loadEditor();updateDuration();};
+$("testProjectVoice").onclick=()=>{const s=current();const q=effectiveSpeech(null);speakText(s&&narrationScript(s)||"Welcome to Learn With Champak.",q.voice,q.rate,q);};
 loadSpeechVoices();
 if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=loadSpeechVoices;
 
