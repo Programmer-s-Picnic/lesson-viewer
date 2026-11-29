@@ -50,3 +50,6 @@ Visible front/profile/back views driven by turn angle (rotation defaults on; exp
 
 ## V0.1.18
 Three-quarter writing orientation, consistent screen-left writing hand, batched reachable strokes, shorter movement and writing duration, dedicated landscape board framing. Set `teacher.writingCamera: false` to retain explicit camera framing. Portrait retains its existing framing. Board proportions unchanged pending visual validation.
+
+## V0.1.19
+Depth movement scales the teacher near the board; consecutive board actions keep the teacher in the writing zone. Duster passes animate erase, with full clearing at completion. Tighter landscape framing and smaller profile hair. Board dimensions retained to avoid new reach regressions; visual and timing tests pending.
