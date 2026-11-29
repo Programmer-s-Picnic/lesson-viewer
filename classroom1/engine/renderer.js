@@ -1,3 +1,4 @@
+import {solve,foot} from "./rig.js?v=rig5";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -37,13 +38,13 @@ function teacher(c,s){
  const angle=s.angle||0,back=Math.cos(angle)<-.55,side=Math.abs(Math.sin(angle)),dir=Math.sin(angle)>=0?1:-1,bodyWidth=Math.max(.48,Math.abs(Math.cos(angle))),faceWidth=Math.max(.45,Math.abs(Math.cos(angle))),gait=s.gait||0,weight=s.gaitWeight||0;
  const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(gait*Math.PI*2)*28*weight:0,bob=walking?Math.sin(gait*Math.PI*4)*2.5*weight:0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.max(0,Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
  ellipse(c,x,654,50,9,"#00000025");
- const leg=(i)=>{const phase=((gait+i*.5)%1+1)%1;const swing=phase>=.56;const u=swing?(phase-.56)/.44:phase/.56;const offset=(swing?(-1+2*(u*u*(3-2*u))):(1-2*u))*36*weight*dir;const lift=swing?Math.sin(Math.PI*u)*24*weight:0;const hx=x+(i?1:-1)*20*bodyWidth;const fx=hx+offset,fy=644-lift;const ky=hipY+57-lift*.36,kx=hx+(fx-hx)*.45+dir*lift*.45;line(c,hx,hipY,kx,ky,"#334155",30);line(c,kx,ky,fx,fy-5,skin,16);line(c,fx-dir*5,fy,fx+dir*15,fy,"#263547",14);};
- if(walking){leg(0);leg(1)}else{for(const i of [-1,1]){const hx=x+i*20*bodyWidth;const shift=(s.turnWeight||0)*i*7;line(c,hx,hipY,hx+shift,hipY+60,"#334155",30);line(c,hx+shift,hipY+60,hx+shift,644,skin,16);line(c,hx+shift-7,644,hx+shift+10,644,"#263547",14)}}
+ const leg=(i)=>{const q=walking?foot(gait,i,dir,weight):{offset:(s.turnWeight||0)*(i?1:-1)*7,lift:0};const hx=x+(i?1:-1)*20*bodyWidth;const root={x:hx,y:hipY};const target={x:hx+q.offset,y:639-q.lift};const {joint:k,end:f}=solve(root,target,62,51,-dir,.08,2.3);line(c,hx,hipY,k.x,k.y,"#334155",30);ellipse(c,k.x,k.y,14,14,"#334155");line(c,k.x,k.y,f.x,f.y,skin,16);line(c,f.x-dir*5,f.y+5,f.x+dir*15,f.y+5,"#263547",14);};
+ leg(0);leg(1);
  rect(c,x-38*bodyWidth,hipY-8,76*bodyWidth,35,"#334155",8);rect(c,x-44*bodyWidth,shoulderY-12,88*bodyWidth,112,"#111111",18);
  if(!back){c.save();c.translate(x,0);c.scale(Math.max(.22,1-side*.72),1);c.translate(-x,0);text(c,"CHAMPUTER",x,shoulderY+18,11,"#ed514e","system-ui","center");
  rect(c,x-28,shoulderY+26,56,48,"#b8c9d1",1);rect(c,x-25,shoulderY+29,50,42,"#94acb8",1);ellipse(c,x-8,shoulderY+42,7,9,"#43576a");rect(c,x-17,shoulderY+49,20,19,"#243444",4);rect(c,x+5,shoulderY+37,18,26,"#263747",2);line(c,x-9,shoulderY+59,x+9,shoulderY+61,"#c49b80",5);c.restore();}else{line(c,x-25,shoulderY+10,x+25,shoulderY+10,"#292929",2);}
- const arm=(side,tx,ty)=>{const sx=x+side*36*bodyWidth,sy=shoulderY+10;const ex=(sx+tx)/2+side*10,ey=(sy+ty)/2+13;line(c,sx,sy,ex,ey,skin,15);line(c,ex,ey,tx,ty,skin,13);ellipse(c,tx,ty,7,7,skin)};
- if(s.pose==="write"&&s.marker){arm(-1,s.marker[0],s.marker[1]);line(c,s.marker[0],s.marker[1],s.marker[0]-10,s.marker[1]-3,"#155c92",5);arm(1,x+49,shoulderY+88)}
+ const arm=(side,tx,ty)=>{const root={x:x+side*36*bodyWidth,y:shoulderY+10};const {joint:e,end:w}=solve(root,{x:tx,y:ty},68,66,-side,.10,2.85);line(c,root.x,root.y,e.x,e.y,skin,15);line(c,e.x,e.y,w.x,w.y,skin,13);ellipse(c,w.x,w.y,7,7,skin);return w;};
+ if(s.pose==="write"&&s.marker){const hand=arm(-1,s.marker[0],s.marker[1]);line(c,hand.x,hand.y,hand.x-10,hand.y-3,"#155c92",5);arm(1,x+49,shoulderY+88)}
  else if(s.pose==="type"||s.pose==="click"){const j=Math.sin(s.time*25)*4;arm(-1,962,480+j);arm(1,s.pose==="click"?1191:984,480-j)}
  else if(s.pose==="point"){arm(1,Math.min(1195,x+135),s.target==="output"?345:220);arm(-1,x-48,shoulderY+80)}
  else if(s.pose==="namashkar"){const q=Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5);const k=Math.max(0,q);const y=shoulderY+26;arm(-1,x-55+49*k,shoulderY+88-62*k);arm(1,x+55-49*k,shoulderY+88-62*k);if(k>.85){rect(c,x-13,y-32,13,39,"#e6b590",5,"#936348");rect(c,x,y-32,13,39,"#e6b590",5,"#936348");line(c,x,y-28,x,y+4,"#936348",2)}}
