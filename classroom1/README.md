@@ -26,3 +26,6 @@ Restored original blue-shirt character renderer and original front-facing limb p
 
 ## V0.1.8 Classic lip sync
 The original blue-shirt renderer calls an independent viseme engine only for mouth drawing. Word boundary events re-anchor estimated mouth shapes; speech rate, pauses, stop and end are respected. Test voice & lip sync animates the canvas during the voice test. This is approximate text-driven synchronization, not phoneme-level audio analysis.
+
+## V0.1.9 illustrated lessons
+`showMaterial` displays image assets (embedded data URLs), progressive SQL code, or multi-line text on a large canvas panel; `clearMaterial` hides it. Original blue-shirt teacher unchanged. Large projects may exceed browser localStorage; save JSON manually. Images and code panels are included in canvas export.
