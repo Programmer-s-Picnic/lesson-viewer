@@ -35,7 +35,7 @@ export function drawBrand(canvas,b,project,drawTeacher){const c=canvas.getContex
   labels.forEach((v,i)=>{const cols=portrait?2:4,cell=portrait?298:266,row=Math.floor(i/cols),col=i%cols,x=portrait?50+col*322:90+col*278,y=(portrait?430:300)+row*180;
   reveal(c,t,.23+i*.105,.16,k=>{const pulse=1+Math.sin(Math.PI*clamp((t-.30-i*.105)/.12))*.05;c.save();c.translate(x+cell/2,y+64);c.scale(pulse,pulse);box(c,-cell/2,-64,cell,128,18,colors[i],"#ffffff35");symbol(c,names[i],0,-20,43,"#fff");txt(c,v,0,35,portrait?26:25,"#fff",800);c.restore();});});
   reveal(c,t,.65,.15,()=>{const yy=portrait?865:500;fit(c,b.challenge||(lang?"अपना सवाल कमेंट में लिखिए":"ASK YOUR QUESTION IN THE COMMENTS"),cx,yy,portrait?31:29,W-65,gold,700);fit(c,"www.learnwithchampak.live",cx,yy+47,portrait?27:26,W-65,"#fff",650);});
-  reveal(c,t,.74,.14,()=>{const k=portrait?.86:.47;drawTeacher(c,cx,portrait?1190:707,k,clamp((t-.72)/.28));});
+  reveal(c,t,.74,.14,()=>{const k=portrait?.86:.47;drawTeacher(c,portrait?cx:1120,portrait?1190:707,k,clamp((t-.72)/.28));});
  }
  // Brief cinematic reveal at the start, final card holds until the next scene.
  if(t<.065){c.fillStyle="rgba(5,15,31,"+(1-t/.065)+")";c.fillRect(0,0,W,H);}
