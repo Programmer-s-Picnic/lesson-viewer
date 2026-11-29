@@ -1,7 +1,7 @@
-import {visemes} from "./lipsync.js?v=lip8";
-import {travel} from "./rig.js?v=lip8";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=lip8";
-export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn"]);
+import {visemes} from "./lipsync.js?v=material9";
+import {travel} from "./rig.js?v=material9";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=material9";
+export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
  if(p.classroom?.audience===true)throw Error("Students/audience are not supported.");
@@ -42,6 +42,8 @@ export class Player{
  case "gesture":if(a.name==="wave")await this.turn("camera",signal);if(a.name==="namashkar"){await this.action({action:"namashkar",duration:a.duration??2},scene,signal);break;}s.pose=a.name==="wave"?"wave":a.name==="point"?"point":"idle";await this.tween(d,()=>{},signal);s.pose="idle";break;
  case "face":case "turn":await this.turn(a.target||"camera",signal,a.duration??.4);s.facing=1;break;
  case "wait":s.message=a.label||"";await this.tween(d,()=>{},signal);s.message="";break;
+ case "showMaterial":{s.message="";s.material=null;const m={kind:a.kind||"text",title:String(a.title||""),text:String(a.text||"")};if(m.kind==="image"){const src=this.project.assets?.[a.asset];if(typeof src!=="string"||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src))throw Error("Missing or unsupported image asset: "+a.asset);const im=new Image();await new Promise((resolve,reject)=>{const done=()=>{signal.removeEventListener("abort",abort);};const abort=()=>{done();reject(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});im.onload=()=>{done();resolve()};im.onerror=()=>{done();reject(Error("Image could not be decoded: "+a.asset))};im.src=src;});this.check(signal);m.image=im;}if(m.kind==="code"&&!a.keepCode)s.code="";s.material=m;this.render();break;}
+ case "clearMaterial":s.material=null;s.message="";break;
  case "showText":s.message=a.text;break;
  }}
  async play(){if(!this.project)throw Error("No lesson loaded");this.stop();const ctrl=new AbortController();this.controller=ctrl;const signal=ctrl.signal;this.state=fresh();this.state.x=zones[this.project.teacher?.initialPosition]??zones.center;this.state.cameraRect=cameraRect("wide",this.portrait);const start=performance.now();const tick=now=>{if(signal.aborted||this.controller!==ctrl)return;this.state.time=(now-start)/1000;this.render();this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick);
