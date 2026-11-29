@@ -28,14 +28,16 @@ function room(c,s){
  rect(c,1088,479,10,9,"#34485a");rect(c,1065,487,55,5,"#34485a",2);rect(c,924,481,89,12,"#dbe4ec",3);for(let i=0;i<11;i++)line(c,930+i*7,483,930+i*7,490,"#8a9bab",1);ellipse(c,1191,487,12,6,"#34485a");
 }
 function teacher(c,s){
- const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(s.time*11)*22:0,bob=walking?Math.abs(Math.sin(s.time*11))*5:0,base=652-bob,headY=base-290,shoulderY=base-215,hipY=base-112,skin="#d6a17e";
+ const x=s.x,walking=s.pose==="walk",stride=walking?Math.sin(s.time*11)*22:0,bob=walking?Math.abs(Math.sin(s.time*11))*5:0,base=652-bob,headY=base-290+(s.pose==="namashkar"?12*Math.sin(Math.PI*Math.min(1,(s.progress||0)*.8)):0),shoulderY=base-215,hipY=base-112,skin="#d6a17e";
  ellipse(c,x,654,50,9,"#00000025");line(c,x-18,hipY,x-20+stride,base-8,skin,17);line(c,x+18,hipY,x+20-stride,base-8,skin,17);line(c,x-20+stride,base-6,x-33+stride,base-6,"#263547",15);line(c,x+20-stride,base-6,x+33-stride,base-6,"#263547",15);
- rect(c,x-38,hipY-8,76,68,"#334155",8);rect(c,x-5,hipY+25,10,35,"#cdb99c",0);rect(c,x-44,shoulderY-12,88,112,"#0879a8",18);
- text(c,"CHAMPUTER",x,shoulderY+44,11,"#fff","system-ui","center");
+ rect(c,x-38,hipY-8,76,68,"#334155",8);rect(c,x-5,hipY+25,10,35,"#cdb99c",0);rect(c,x-44,shoulderY-12,88,112,"#111111",18);
+ text(c,"CHAMPUTER",x,shoulderY+18,11,"#ed514e","system-ui","center");
+ rect(c,x-28,shoulderY+26,56,48,"#b8c9d1",1);rect(c,x-25,shoulderY+29,50,42,"#94acb8",1);ellipse(c,x-8,shoulderY+42,7,9,"#43576a");rect(c,x-17,shoulderY+49,20,19,"#243444",4);rect(c,x+5,shoulderY+37,18,26,"#263747",2);line(c,x-9,shoulderY+59,x+9,shoulderY+61,"#c49b80",5);
  const arm=(side,tx,ty)=>{const sx=x+side*36,sy=shoulderY+10;const ex=(sx+tx)/2+side*10,ey=(sy+ty)/2+13;line(c,sx,sy,ex,ey,skin,15);line(c,ex,ey,tx,ty,skin,13);ellipse(c,tx,ty,7,7,skin)};
  if(s.pose==="write"&&s.marker){arm(-1,s.marker[0],s.marker[1]);line(c,s.marker[0],s.marker[1],s.marker[0]-10,s.marker[1]-3,"#155c92",5);arm(1,x+49,shoulderY+88)}
  else if(s.pose==="type"||s.pose==="click"){const j=Math.sin(s.time*25)*4;arm(-1,962,480+j);arm(1,s.pose==="click"?1191:984,480-j)}
  else if(s.pose==="point"){arm(1,Math.min(1195,x+135),s.target==="output"?345:220);arm(-1,x-48,shoulderY+80)}
+ else if(s.pose==="namashkar"){const q=Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5);const k=Math.max(0,q);const y=shoulderY+40;arm(-1,x-55+50*k,shoulderY+88-48*k);arm(1,x+55-50*k,shoulderY+88-48*k);if(k>.85){rect(c,x-9,y-21,9,29,skin,4);rect(c,x,y-21,9,29,skin,4);line(c,x,y-18,x,y+4,"#a87556",1)}}
  else if(s.pose==="wave"){arm(1,x+68,headY-25+Math.sin(s.time*9)*12);arm(-1,x-48,shoulderY+86)}
  else{arm(-1,x-55-stride*.6,shoulderY+88);arm(1,x+55+stride*.6,shoulderY+88)}
  rect(c,x-12,headY+39,24,27,skin,8);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
