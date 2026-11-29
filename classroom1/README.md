@@ -74,3 +74,6 @@ Speaking gestures use a dedicated projected forward-arm pose model (rest, explai
 
 ## V0.1.26 — Board wiping
 Alternating continuous horizontal duster passes, reach-planned repositioning, wider felt pad and progressive contact trail on both board views. Indexed erase keeps the existing final removal semantics; fallback content is masked during wiping. Visual playback pending.
+
+## V0.1.27 — Signature intro and outro
+Automatic 4.5-second intro and 7-second outro for existing and new lessons, rendered into the recording canvas. Animated code emblem, original vector motion graphics, lesson title, Champuter namashkar, staggered Like/Share/Subscribe/Comment and website. Hindi/English labels and portrait layout. `branding: {enabled:false}` disables automatic branding; `intro:false` or `outro:false` disables either. Override `introDuration`, `outroDuration`, `title`, `challenge`. Explicit `intro` and `outro` actions prevent automatic duplicates. Test intro / outro toolbar previews only branding. No external assets or audio dependencies.
