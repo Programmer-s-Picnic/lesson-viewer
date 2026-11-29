@@ -44,3 +44,6 @@ Opt in with `"director": {"enabled": true}` at project level, or `"director": tr
 
 ## V0.1.16 — Reachable whiteboard writing
 Lowered board, fixed 62/60-unit two-bone arms, and segmented marker paths with repositioning. Latin letters and digits use a simple single-line vector alphabet (lowercase is small-cap); unsupported scripts retain progressive text rendering. Three text rows fit the board; the next write clears it. Existing action names are unchanged.
+
+## V0.1.17 — Multi-view character
+Visible front/profile/back views driven by turn angle (rotation defaults on; explicit false remains supported). Fixed-length arm IK, adjusted marker grip, relaxed arms, lowercase vector glyphs and step-aside after writing. Existing board geometry retained to keep writing within reach; visual verification remains necessary.

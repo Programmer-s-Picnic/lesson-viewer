@@ -4,10 +4,11 @@ const glyphs={
  0:"10 30 41 43 34 14 03 01 10",1:"11 20 24;14 34",2:"01 10 30 41 42 04 44",3:"00 40 22 42 43 34 04",4:"00 02 42;40 44",5:"40 00 02 32 43 34 04",6:"40 10 01 03 14 34 43 32 02",7:"00 40 14",8:"10 30 41 32 12 01 10;12 03 14 34 43 32",9:"42 12 01 10 30 41 43 34 04",
  "-":"02 42","=":"01 41;03 43","+":"02 42;20 24",".":"24 24",",":"24 13",":":"21 21;23 23","?":"00 30 41 22 23;24 24","!":"20 23;24 24","/":"04 40","(":"30 11 13 34",")":"10 31 33 14"
 };
+const lower={a:"12 32 43 44 14 03 12;42 44",b:"00 04;02 32 43 34 04",c:"42 12 03 14 44",d:"40 44;42 12 03 14 44",e:"03 42 32 12 03 14 44",f:"24 21 30 40;12 42",g:"42 12 03 14 44;42 45 36 16",h:"00 04;02 32 43 44",i:"20 20;22 24",j:"30 30;32 35 26 16",k:"00 04;42 03 44",l:"20 24 34",m:"04 02 12 23 32 43 44;23 24",n:"04 02 32 43 44",o:"12 32 43 34 14 03 12",p:"06 02 32 43 34 04",q:"42 12 03 14 44;42 46",r:"04 02 32 42",s:"42 12 03 33 44 04",t:"20 23 34 44;02 42",u:"02 03 14 34 42 44",v:"02 24 42",w:"02 14 23 34 42",x:"02 44;42 04",y:"02 14 34 42;42 45 26 16",z:"02 42 04 44"};
 export function lettering(text,x,y,maxWidth=480,height=30){
  const chars=Array.from(text),step=Math.min(height*.85,maxWidth/Math.max(1,chars.length)),h=Math.min(height,step*1.35);
  if(chars.some(ch=>ch!==" "&&!glyphs[ch.toUpperCase()]))return null;
- const paths=[];chars.forEach((ch,i)=>{if(ch===" ")return;const small=/[a-z]/.test(ch),hh=h*(small?.74:1);for(const stroke of glyphs[ch.toUpperCase()].split(";"))paths.push(stroke.split(" ").map(p=>[x+i*step+Number(p[0])*step*.18,y-hh+Number(p[1])*hh/4]));});return {paths,width:chars.length*step,height:h};
+ const paths=[];chars.forEach((ch,i)=>{if(ch===" ")return;const hh=h;for(const stroke of (lower[ch]||glyphs[ch.toUpperCase()]).split(";"))paths.push(stroke.split(" ").map(p=>[x+i*step+Number(p[0])*step*.18,y-hh+Number(p[1])*hh/4]));});return {paths,width:chars.length*step,height:h};
 }
 // Split long segments so the teacher can stop and reposition before drawing.
 export function chunks(path,max=24){const out=[];for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/max));for(let j=0;j<n;j++)out.push([a.map((v,k)=>v+(b[k]-v)*j/n),a.map((v,k)=>v+(b[k]-v)*(j+1)/n)]);}return out;}
