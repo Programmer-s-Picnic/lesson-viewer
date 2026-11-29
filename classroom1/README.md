@@ -14,3 +14,6 @@ Black T-shirt with red CHAMPUTER lettering and stylized computer-user print base
 
 ## V0.1.3 character
 Male Champuter with a slight moustache, automatic front/side/back turns, explicit face/turn targets (camera, left, right, back, whiteboard, computer, screen), and speech-boundary-driven approximate mouth shapes. Browser speech events are not phoneme timestamps.
+
+## V0.1.4 motion
+Distance-driven gait, alternating stance/swing, knee bend, foot lift, coordinated arm swing, eased turning and movement test. Still a 2D approximation, not a motion-capture rig.
