@@ -38,3 +38,6 @@ Vector board commands (box, line, arrow, text), normalized highlights and pointe
 
 ## V0.1.12 staging and close-ups
 Classic teacher stays beside teaching surfaces, instead of sliding with the marker. Arms are reach-limited. Unreachable board strokes are rendered as instructional cutaways without pretending the teacher's hand reaches them. A handheld laser pointer indicates exact targets. boardClose and screenClose frame material; portrait close-ups letterbox to preserve proportions. Speech gestures use boundary timing instead of a repeating oscillation. Existing JSON still loads; actual handwriting, audio-level phonemes and browser playback verification remain outstanding.
+
+## Intelligent Director Phase 1
+Opt in with `"director": {"enabled": true}` at project level, or `"director": true` on a scene. Use `"director": false` on a scene to override. Scenes containing explicit choreography or parallel groups are preserved as authored. The director selects camera and facing from content and narration intent (`introduce`, `ask`, `summarize`), and alternates repeated explanatory gestures with rest. Existing projects remain unchanged by default. Teacher rotation still requires `teacher.renderRotation`. This is a local rules-based director, not an external AI service.

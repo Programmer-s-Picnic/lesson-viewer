@@ -12,3 +12,37 @@ export function teachingPosition(target){return target==="board"||target==="whit
 export function handReach(x,y,tx,ty,max=122){const dx=tx-x,dy=ty-y,k=Math.min(1,max/Math.max(1,Math.hypot(dx,dy)));return [x+dx*k,y+dy*k];}
 export function contentShot(target){const board=target==="board"||target==="whiteboard"||target==="boardClose";return board?[20,62,600,337.5]:[658,62,600,337.5];}
 export function speechEnvelope(clock,now){if(!clock)return 0;const age=Math.max(0,(now-clock.at)/1000);return Math.max(0,Math.min(1,age/.12))*Math.exp(-Math.max(0,age-.12)*2.8);}
+
+ // Opt-in deterministic director. Explicit scene choreography takes precedence.
+ export function directScene(scene, project) {
+   if (!(scene.director ?? project.director?.enabled) || scene.director === false) return scene.actions;
+   const list=scene.actions, manual=list.some(a=>["camera","walk","enter","turn","face","point","gesture","namashkar"].includes(a.action)||a.parallel);
+   if(manual)return list;
+   let focus="teacher", camera=null, previousGesture=null;
+   const out=[];
+   for(const a of list){
+     const target=a.target==="whiteboard"||a.target==="board"||["write","drawDiagram","underline","erase"].includes(a.action)?"board":
+       ["type","run","click"].includes(a.action)||["screen","output"].includes(a.target)||a.action==="showMaterial"?"screen":null;
+     if(target)focus=target;
+     if(a.action==="speak"){
+       const segments=(a.segments||[{text:a.text}]).map(seg=>{
+         const style=seg.style||a.style;
+         let g=seg.gesture||gestureFor(seg.text,style);
+         if(!seg.gesture&&g===previousGesture&&g==="explain")g="rest";
+         previousGesture=g;
+         return {...seg,gesture:g};
+       });
+       const intent=a.intent||scene.intent;
+       const audience=["ask","summarize","introduce"].includes(intent)||segments.some(s=>s.gesture==="question");
+       const next=audience?"teacher":focus;
+       if(camera!==next){out.push({action:"camera",target:next,auto:true,duration:.65});camera=next;}
+       out.push({action:"turn",target:audience||focus==="teacher"?"camera":focus==="board"?"whiteboard":"screen",duration:.45});
+       out.push({...a,segments});continue;
+     }
+     if(target&&["write","drawDiagram","type","run","showMaterial"].includes(a.action)){
+       if(camera!==target){out.push({action:"camera",target,auto:true,duration:.65});camera=target;}
+     }
+     out.push(a);
+   }
+   return out;
+ }
