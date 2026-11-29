@@ -56,3 +56,6 @@ Depth movement scales the teacher near the board; consecutive board actions keep
 
 ## V0.1.20 — Character rig and safe framing
 Two-bone leg IK with distance-driven alternating stance/swing, knee joints and lifted swing foot. Landscape camera expands to include teacher bounds except intentional content close-ups. Writing reveal returns to wide view. Profile hair silhouette refined. Camera safety can be disabled with teacher.cameraSafety=false. Exact no-slip gait, obstruction elimination and board redesign remain future work.
+
+## V0.1.21 — Classroom redesign
+Code and output render in separate regions, with multiline result/error text and a result hold after run. Enlarged board includes a live duplicate of the reachable writing area above Champuter to improve readability. Computer actions use a seated pose, keyboard/mouse targets and desk foreground layering. Physical writing coordinates and legacy actions remain compatible. The upper board is a mirrored view, not a second physical writing surface; exact foot planting and full character redesign remain pending. Program execution is simulated.
