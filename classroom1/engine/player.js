@@ -1,8 +1,8 @@
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=profile24";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=profile24";
-import {visemes} from "./lipsync.js?v=profile24";
-import {travel} from "./rig.js?v=profile24";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=profile24";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=forward25";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=forward25";
+import {visemes} from "./lipsync.js?v=forward25";
+import {travel} from "./rig.js?v=forward25";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=forward25";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");

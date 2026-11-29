@@ -41,3 +41,20 @@ export function safeFrame(rect,bounds,aspect=16/9){
  const q=score(a)>=score(b)?a:b;
  return {...q,tip:{x:q.end.x-10,y:q.end.y-8}};
  }
+
+// Forward gesture projection: upper arm remains near the ribcage.
+// The forearm extends in Z toward the viewer, so its 2D projection is
+// deliberately shorter. This avoids the wide planar IK elbow solution.
+export function forwardArm(root,side,pose="rest",amount=0,profile=0){
+ const k=Math.max(0,Math.min(1,amount)),p=Math.max(-1,Math.min(1,profile));
+ const settings={rest:[5,57,-7,31,20],explain:[4,55,-18,-18,48],support:[4,57,-13,-2,43],question:[7,54,4,-18,48],emphasis:[3,51,-15,-33,43],desk:[3,46,16,-15,49]};
+ const [ex,ey,hx,hy,z]=settings[pose]||settings.rest;
+ const elbow={x:root.x+side*ex+p*5,y:root.y+ey};
+ const wrist={x:elbow.x+side*hx+p*z*.45,y:elbow.y+hy-k*(pose==="rest"?0:8)};
+ return {elbow,wrist,depth:z,open:pose!=="rest"&&pose!=="desk"};
+}
+export function downElbow(root,target,upper=62,lower=60){
+ const a=solve(root,target,upper,lower,-1),b=solve(root,target,upper,lower,1);
+ const score=q=>q.joint.y-0.6*Math.abs(q.joint.x-root.x)-2*Math.max(0,root.y-q.joint.y);
+ return score(a)>=score(b)?a:b;
+}

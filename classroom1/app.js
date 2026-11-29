@@ -1,4 +1,4 @@
-import {Player,validate,voiceSettings} from "./engine/player.js?v=profile24";
+import {Player,validate,voiceSettings} from "./engine/player.js?v=forward25";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i)));
 let project,busy=false,recording=null;
@@ -7,10 +7,10 @@ function saveLocal(){try{localStorage.setItem(key,JSON.stringify(project))}catch
 function voices(){const select=$("voice"),chosen=project?.speechProfile?.voice||"";select.replaceChildren(new Option("Automatic language voice",""));for(const v of globalThis.speechSynthesis?.getVoices()||[])select.add(new Option(v.name+" ("+v.lang+")",v.name));if(chosen&&![...select.options].some(o=>o.value===chosen))select.add(new Option(chosen+" (unavailable)",chosen));select.value=chosen}
 function setProject(p){validate(p);project=p;player.setProject(p);const q=voiceSettings(p);voices();for(const k of ["lang","rate","pitch","volume"])$(k).value=q[k];$("scenes").replaceChildren(...p.scenes.map(s=>{const li=document.createElement("li");li.textContent=s.title||s.type;return li}));$("json").value=JSON.stringify(p,null,2);saveLocal();status("Ready: "+(p.project?.title||"Classroom lesson")+(JSON.stringify(p).length>2000000?" — large illustrated project; save JSON manually for backup.":""))}
 function setBusy(value){busy=value;for(const id of ["play","testDirector","testNamashkar","testMotion","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save"])$(id).disabled=value;$("json").readOnly=value}
-async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=profile24",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
+async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=forward25",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
 function syncVoice(){if(!project)return;project.speechProfile={...project.speechProfile,voice:$("voice").value,lang:$("lang").value,rate:Number($("rate").value),pitch:Number($("pitch").value),volume:Number($("volume").value)};$("json").value=JSON.stringify(project,null,2);saveLocal()}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-$("testDirector").onclick=async()=>{try{const r=await fetch("samples/classroom21-test.json?v=profile24",{cache:"no-store"});if(!r.ok)throw Error("Diagnostic unavailable");setProject(await r.json());}catch(e){status(e.message)}};
+$("testDirector").onclick=async()=>{try{const r=await fetch("samples/classroom21-test.json?v=forward25",{cache:"no-store"});if(!r.ok)throw Error("Diagnostic unavailable");setProject(await r.json());}catch(e){status(e.message)}};
 $("english").onclick=()=>demo("en");$("hindi").onclick=()=>demo("hi");
 $("open").onchange=async e=>{try{if(e.target.files[0])setProject(JSON.parse(await e.target.files[0].text()))}catch(err){status("JSON error: "+err.message)}finally{e.target.value=""}};
 $("apply").onclick=()=>{try{setProject(JSON.parse($("json").value))}catch(e){status("JSON error: "+e.message)}};

@@ -1,7 +1,7 @@
-import {writingGrip} from "./handwriting.js?v=profile24";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=profile24";
-import {solve,legPose,safeFrame,solveWritingArm} from "./rig.js?v=profile24";
-import {mouthAt} from "./lipsync.js?v=profile24";
+import {writingGrip} from "./handwriting.js?v=forward25";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=forward25";
+import {solve,legPose,safeFrame,solveWritingArm,forwardArm,downElbow} from "./rig.js?v=forward25";
+import {mouthAt} from "./lipsync.js?v=forward25";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
@@ -65,14 +65,16 @@ function teacher(c,s){
  // Keep the brand readable at every orientation, including the back.
  c.save();c.font="bold 11px system-ui";const label="Champuter",tw=c.measureText(label).width,available=76*bodyScale;c.translate(x,shoulderY+44);c.scale(Math.min(1,available/tw),1);c.fillStyle="#fff";c.textAlign="center";c.textBaseline="alphabetic";c.fillText(label,0,0);c.restore();
  const gaze=s.marker?{x:Math.max(-2.5,Math.min(2.5,(s.marker[0]-x)/20)),y:Math.max(-2,Math.min(2,(s.marker[1]-headY)/30))}:{x:0,y:0};
- const arm=(side,tx,ty)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
+ const forward=(side,pose="rest",amount=0)=>{const root={x:x+side*36*bodyScale,y:shoulderY+10},q=forwardArm(root,side,pose,amount,sideView);line(c,root.x,root.y,q.elbow.x,q.elbow.y,skin,15);line(c,q.elbow.x,q.elbow.y,q.wrist.x,q.wrist.y,skin,13);if(q.open){ellipse(c,q.wrist.x,q.wrist.y,10,6,"#e6b590");ellipse(c,q.wrist.x-side*5,q.wrist.y-3,4,3,skin);line(c,q.wrist.x-4,q.wrist.y+1,q.wrist.x+4,q.wrist.y+1,"#bd886b",1);}else ellipse(c,q.wrist.x,q.wrist.y,7,8,skin);return [q.wrist.x,q.wrist.y];};
+ const arm=(side,tx,ty,lower=false)=>{const sx=x+side*36*bodyScale,sy=shoulderY+10;[tx,ty]=handReach(sx,sy,tx,ty);const q=lower?downElbow({x:sx,y:sy},{x:tx,y:ty}):solve({x:sx,y:sy},{x:tx,y:ty},62,60,-side);line(c,sx,sy,q.joint.x,q.joint.y,skin,15);line(c,q.joint.x,q.joint.y,q.end.x,q.end.y,skin,13);ellipse(c,q.end.x,q.end.y,7,7,skin);return [q.end.x,q.end.y]};
  if((s.pose==="write"||s.pose==="erase")&&s.marker){arm(1,x+48,shoulderY+126); /* writing arm rendered after head */}
- else if(s.pose==="type"||s.pose==="click"){const j=Math.sin(s.time*25)*4;arm(-1,950,482+j);arm(1,s.pose==="click"?1027:987,482-j)}
- else if(s.pose==="point"){const q=s.pointAt||[Math.min(1195,x+135),s.target==="output"?345:220];const side=q[0]<x?-1:1;const sx=x+side*36,sy=shoulderY+10,dx=q[0]-sx,dy=q[1]-sy,len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(.75,95/len);const hand=arm(side,sx+dx*k,sy+dy*k);arm(-side,x-side*48,shoulderY+80);const ux=dx/len,uy=dy/len,tip=[hand[0]+ux*23,hand[1]+uy*23];line(c,hand[0]-ux*10,hand[1]-uy*10,...tip,"#334155",7);ellipse(c,...tip,3,3,"#ef4444");c.save();c.setLineDash([4,6]);line(c,...tip,...q,"#ef444499",1.3);c.restore();ellipse(c,...q,4,4,"#ef4444");}
+ else if(s.pose==="type"||s.pose==="click"||s.seated&&s.pose==="idle"){const active=s.pose==="type",j=active?Math.sin(s.time*25)*2:0;for(const side of [-1,1]){const root={x:x+side*36*bodyScale,y:shoulderY+10},tx=side<0?950:s.pose==="click"?1027:987,ty=482+side*j;const elbow={x:root.x+side*4+8,y:root.y+27};line(c,root.x,root.y,elbow.x,elbow.y,skin,15);line(c,elbow.x,elbow.y,tx,ty,skin,12);ellipse(c,tx,ty,9,5,skin);}}
+ else if(s.pose==="point"){const q=s.pointAt||[Math.min(1195,x+135),s.target==="output"?345:220];const side=q[0]<x?-1:1;const sx=x+side*36,sy=shoulderY+10,dx=q[0]-sx,dy=q[1]-sy,len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(.75,95/len);const hand=arm(side,sx+dx*k,sy+dy*k,true);forward(-side,"rest");const ux=dx/len,uy=dy/len,tip=[hand[0]+ux*23,hand[1]+uy*23];line(c,hand[0]-ux*10,hand[1]-uy*10,...tip,"#334155",7);ellipse(c,...tip,3,3,"#ef4444");c.save();c.setLineDash([4,6]);line(c,...tip,...q,"#ef444499",1.3);c.restore();ellipse(c,...q,4,4,"#ef4444");}
  else if(s.pose==="namashkar"){const q=Math.min(1,(s.progress||0)*5,(1-(s.progress||0))*5);const k=Math.max(0,q);const y=shoulderY+26;arm(-1,x-55+49*k,shoulderY+88-62*k);arm(1,x+55-49*k,shoulderY+88-62*k);if(k>.85){rect(c,x-13,y-32,13,39,"#e6b590",5,"#936348");rect(c,x,y-32,13,39,"#e6b590",5,"#936348");line(c,x,y-28,x,y+4,"#936348",2)}}
  else if(s.pose==="wave"){arm(1,x+68,headY-25+Math.sin(s.time*9)*12);arm(-1,x-48,shoulderY+86)}
- else if(s.pose==="idle"&&s.speaking&&s.speechGesture){const k=speechEnvelope(s.speechClock,performance.now());const g=s.speechGesture;if(g==="question"||g==="invite"){arm(-1,x-70,shoulderY+40-12*k);arm(1,x+70,shoulderY+40-12*k);}else if(g==="emphasis"){arm(1,x+64,shoulderY-15+10*k);arm(-1,x-48,shoulderY+88);}else{arm(1,x+58,shoulderY+58-15*k);arm(-1,x-48,shoulderY+88);}}
+ else if(s.pose==="idle"&&s.speaking){const k=speechEnvelope(s.speechClock,performance.now()),g=s.speechGesture;const lead=Math.floor(s.time/5)%2? -1:1;if(g==="question"||g==="invite"){forward(-1,"question",k);forward(1,"question",k);}else if(g==="emphasis"){forward(lead,"emphasis",k);forward(-lead,"support",k*.3);}else if(g==="explain"){forward(lead,"explain",k);forward(-lead,"support",k*.4);}else{forward(-1,"rest");forward(1,"rest");}}
  else{arm(-1,x-48-stride*.6,shoulderY+126);arm(1,x+48+stride*.6,shoulderY+126)}
+
  if(front>.65){ rect(c,x-12,headY+39,24,27,skin,8);ellipse(c,x,headY,47,56,"#e6b590");ellipse(c,x-46,headY+3,7,11,skin);ellipse(c,x+46,headY+3,7,11,skin);
  c.beginPath();c.moveTo(x-45,headY-5);c.quadraticCurveTo(x-57,headY-64,x,headY-58);c.quadraticCurveTo(x+56,headY-62,x+45,headY-5);c.lineTo(x+23,headY-32);c.quadraticCurveTo(x-8,headY-20,x-31,headY-33);c.closePath();c.fillStyle="#353e49";c.fill();
  rect(c,x-39,headY-8,33,22,null,6,"#334155");rect(c,x+6,headY-8,33,22,null,6,"#334155");line(c,x-6,headY+1,x+6,headY+1,"#334155",3);const blink=Math.floor(s.time*2)%13===12;ellipse(c,x-22+gaze.x,headY+3+gaze.y,4,blink?1:4,"#253344");ellipse(c,x+22+gaze.x,headY+3+gaze.y,4,blink?1:4,"#253344");line(c,x,headY+9,x-3,headY+20,"#b87e5e",2);
