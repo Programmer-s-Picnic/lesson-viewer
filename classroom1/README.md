@@ -32,3 +32,6 @@ The original blue-shirt renderer calls an independent viseme engine only for mou
 
 ## V0.1.10 physical teaching surfaces
 Material is rendered inside the classroom display, not as a foreground panel. `showMaterial` with `target: "whiteboard"` renders on the board; image diagrams progressively reveal left to right with marker motion (not reconstructed vector strokes). ClearMaterial clears both surfaces. Existing projects default to the video screen.
+
+## V0.1.11 teaching director
+Vector board commands (box, line, arrow, text), normalized highlights and pointers, opt-in adaptive camera (`auto:true`), speech gestures and code paging. Load teaching test opens samples/reel.json. SQL results are still scripted; raster diagrams remain progressive reveals. Classic appearance retained.
