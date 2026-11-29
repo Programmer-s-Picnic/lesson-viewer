@@ -35,3 +35,6 @@ Material is rendered inside the classroom display, not as a foreground panel. `s
 
 ## V0.1.11 teaching director
 Vector board commands (box, line, arrow, text), normalized highlights and pointers, opt-in adaptive camera (`auto:true`), speech gestures and code paging. Load teaching test opens samples/reel.json. SQL results are still scripted; raster diagrams remain progressive reveals. Classic appearance retained.
+
+## V0.1.12 staging and close-ups
+Classic teacher stays beside teaching surfaces, instead of sliding with the marker. Arms are reach-limited. Unreachable board strokes are rendered as instructional cutaways without pretending the teacher's hand reaches them. A handheld laser pointer indicates exact targets. boardClose and screenClose frame material; portrait close-ups letterbox to preserve proportions. Speech gestures use boundary timing instead of a repeating oscillation. Existing JSON still loads; actual handwriting, audio-level phonemes and browser playback verification remain outstanding.
