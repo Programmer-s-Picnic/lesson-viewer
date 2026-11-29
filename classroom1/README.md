@@ -23,3 +23,6 @@ Two-bone planar IK with fixed segment lengths and bend constraints for knees and
 
 ## V0.1.7 Classic Champuter
 Restored original blue-shirt character renderer and original front-facing limb proportions from the first classroom commit. Namashkar remains supported. The lesson player retains its current action compatibility; character orientation is no longer rendered by the classic character.
+
+## V0.1.8 Classic lip sync
+The original blue-shirt renderer calls an independent viseme engine only for mouth drawing. Word boundary events re-anchor estimated mouth shapes; speech rate, pauses, stop and end are respected. Test voice & lip sync animates the canvas during the voice test. This is approximate text-driven synchronization, not phoneme-level audio analysis.
