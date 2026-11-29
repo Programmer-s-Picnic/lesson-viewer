@@ -1,6 +1,6 @@
-import {visemes} from "./lipsync.js?v=material9";
-import {travel} from "./rig.js?v=material9";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=material9";
+import {visemes} from "./lipsync.js?v=surfaces10";
+import {travel} from "./rig.js?v=surfaces10";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=surfaces10";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -33,7 +33,7 @@ export class Player{
  case "speak":{const segments=a.segments||[{text:a.text}];const base=voiceSettings(this.project,scene,a);await this.tween(base.lead,()=>{},signal);for(const segment of segments){const q=voiceSettings(this.project,scene,a,segment);await this.speak(segment.text,q,signal);await this.tween(clamp(segment.pauseAfter,0,0,60),()=>{},signal)}await this.tween(base.hold,()=>{},signal);break}
  case "write":{await this.turn("whiteboard",signal);const item={text:"",underlined:false};s.board.push(item);s.pose="write";const chars=Array.from(a.text);await this.tween(d,t=>{item.text=chars.slice(0,Math.ceil(chars.length*t)).join("");const ctx=this.canvas.getContext("2d");ctx.save();ctx.font="34px Comic Sans MS, cursive";const w=ctx.measureText(item.text).width;ctx.restore();s.marker=[Math.min(565,82+w+8),172+(s.board.length-1)*58];s.x=Math.max(145,Math.min(605,s.marker[0]+65))},signal);s.pose="idle";s.marker=null;break}
  case "underline":if(s.board.length){await this.turn("whiteboard",signal);s.board.at(-1).underlined=true;s.pose="write";await this.tween(d,t=>{s.marker=[82+t*220,180+(s.board.length-1)*58];s.x=Math.max(145,Math.min(605,s.marker[0]+65))},signal);s.marker=null;s.pose="idle"}break;
- case "erase":await this.turn("whiteboard",signal);if(Number.isInteger(a.index))s.board.splice(a.index,1);else s.board=[];await this.tween(d,()=>{},signal);break;
+ case "erase":s.boardMaterial=null;await this.turn("whiteboard",signal);if(Number.isInteger(a.index))s.board.splice(a.index,1);else s.board=[];await this.tween(d,()=>{},signal);break;
  case "type":{await this.turn("computer",signal);const start=a.append?s.code:"";const chars=Array.from(a.text);s.pose="type";await this.tween(d,t=>s.code=start+chars.slice(0,Math.ceil(chars.length*t)).join(""),signal);s.pose="idle";break}
  case "click":await this.turn("computer",signal);s.pose="click";s.runFlash=true;await this.tween(d,()=>{},signal);s.runFlash=false;s.pose="idle";break;
  case "run":s.runFlash=true;await this.tween(d,()=>{},signal);s.output=String(a.output??"");s.runFlash=false;break;
@@ -42,8 +42,8 @@ export class Player{
  case "gesture":if(a.name==="wave")await this.turn("camera",signal);if(a.name==="namashkar"){await this.action({action:"namashkar",duration:a.duration??2},scene,signal);break;}s.pose=a.name==="wave"?"wave":a.name==="point"?"point":"idle";await this.tween(d,()=>{},signal);s.pose="idle";break;
  case "face":case "turn":await this.turn(a.target||"camera",signal,a.duration??.4);s.facing=1;break;
  case "wait":s.message=a.label||"";await this.tween(d,()=>{},signal);s.message="";break;
- case "showMaterial":{s.message="";s.material=null;const m={kind:a.kind||"text",title:String(a.title||""),text:String(a.text||"")};if(m.kind==="image"){const src=this.project.assets?.[a.asset];if(typeof src!=="string"||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src))throw Error("Missing or unsupported image asset: "+a.asset);const im=new Image();await new Promise((resolve,reject)=>{const done=()=>{signal.removeEventListener("abort",abort);};const abort=()=>{done();reject(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});im.onload=()=>{done();resolve()};im.onerror=()=>{done();reject(Error("Image could not be decoded: "+a.asset))};im.src=src;});this.check(signal);m.image=im;}if(m.kind==="code"&&!a.keepCode)s.code="";s.material=m;this.render();break;}
- case "clearMaterial":s.material=null;s.message="";break;
+ case "showMaterial":{s.message="";s.material=null;const m={kind:a.kind||"text",title:String(a.title||""),text:String(a.text||""),progress:1};if(m.kind==="image"){const src=this.project.assets?.[a.asset];if(typeof src!=="string"||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src))throw Error("Missing or unsupported image asset: "+a.asset);const im=new Image();await new Promise((resolve,reject)=>{const done=()=>{signal.removeEventListener("abort",abort);};const abort=()=>{done();reject(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});im.onload=()=>{done();resolve()};im.onerror=()=>{done();reject(Error("Image could not be decoded: "+a.asset))};im.src=src;});this.check(signal);m.image=im;}if(m.kind==="code"&&!a.keepCode)s.code="";if(a.target==="whiteboard"){s.boardMaterial=m;if(m.kind==="image"){m.progress=0;s.pose="write";await this.tween(a.duration??4,t=>{m.progress=t;s.marker=[75+480*t,240];s.x=Math.max(145,Math.min(605,s.marker[0]+65))},signal);s.pose="idle";s.marker=null;}}else{s.material=m;}this.render();break;}
+ case "clearMaterial":s.material=null;s.boardMaterial=null;s.message="";break;
  case "showText":s.message=a.text;break;
  }}
  async play(){if(!this.project)throw Error("No lesson loaded");this.stop();const ctrl=new AbortController();this.controller=ctrl;const signal=ctrl.signal;this.state=fresh();this.state.x=zones[this.project.teacher?.initialPosition]??zones.center;this.state.cameraRect=cameraRect("wide",this.portrait);const start=performance.now();const tick=now=>{if(signal.aborted||this.controller!==ctrl)return;this.state.time=(now-start)/1000;this.render();this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick);
