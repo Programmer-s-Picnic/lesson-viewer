@@ -29,3 +29,6 @@ The original blue-shirt renderer calls an independent viseme engine only for mou
 
 ## V0.1.9 illustrated lessons
 `showMaterial` displays image assets (embedded data URLs), progressive SQL code, or multi-line text on a large canvas panel; `clearMaterial` hides it. Original blue-shirt teacher unchanged. Large projects may exceed browser localStorage; save JSON manually. Images and code panels are included in canvas export.
+
+## V0.1.10 physical teaching surfaces
+Material is rendered inside the classroom display, not as a foreground panel. `showMaterial` with `target: "whiteboard"` renders on the board; image diagrams progressively reveal left to right with marker motion (not reconstructed vector strokes). ClearMaterial clears both surfaces. Existing projects default to the video screen.
