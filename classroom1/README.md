@@ -11,3 +11,6 @@ Check English/Hindi playback, voice inheritance, cancellation, board writing, ty
 
 ## Champuter outfit and Namashkar
 Black T-shirt with red CHAMPUTER lettering and stylized computer-user print based on the supplied shirt. Use `{ "action": "namashkar", "duration": 2.5 }` or a gesture named `namashkar`. Both addition demos greet and close with the pose.
+
+## V0.1.3 character
+Male Champuter with a slight moustache, automatic front/side/back turns, explicit face/turn targets (camera, left, right, back, whiteboard, computer, screen), and speech-boundary-driven approximate mouth shapes. Browser speech events are not phoneme timestamps.
