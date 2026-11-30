@@ -116,6 +116,20 @@ function catFrame(k){
  return {...pose(n,h,L.joint,L.end,R.joint,R.end,lk,la,rk,ra,mix(50,-8,k)*RAD),view:"profile",facing:1,rigName:"cat",floorLegs:true,spineCurve:mix(-25,16,k)};
 }
 
+
+const WALL_FACE=104, WALL_WRIST=94;
+function wallFrame(k){
+ const lean=mix(16,28,k),a=lean*RAD,foot=[-95,0],legLength=2*LEG;
+ const h=add(foot,legLength*Math.sin(a),-legLength*Math.cos(a)),n=neckAt(h,lean),r=profileRoots(n,h);
+ const feet=[add(foot,-5,0),add(foot,5,0)];
+ const knees=[add(r.rootL,-LEG*Math.sin(a),LEG*Math.cos(a)),add(r.rootR,-LEG*Math.sin(a),LEG*Math.cos(a))];
+ // Slight depth separation shows both palms; their contact coordinates
+ // stay fixed for the entire repetition. Elbows flex toward the floor.
+ const wrists=[[WALL_WRIST,-248],[WALL_WRIST,-258]];
+ const L=ik(r.shL,wrists[0],ARM,ARM,-1),R=ik(r.shR,wrists[1],ARM,ARM,-1);
+ return {...pose(n,h,L.joint,L.end,R.joint,R.end,knees[0],feet[0],knees[1],feet[1],lean*.48*RAD),view:"profile",facing:1,rigName:"wall"};
+}
+
 function select(s,t){let r=t-s.start,title=s.title;
 if(s.start===300||title.includes("सूर्य नमस्कार")){let cycle=r%100,swap=Math.floor(r/100)%2===1;if(cycle>=88)return [sunFrame(11,11,1,swap),"विश्राम · सहज श्वास"];let names=["प्रणामासन","हस्त उत्तानासन","पादहस्तासन","अश्व संचालनासन","दण्डासन","अष्टांग नमस्कार","भुजंगासन","पर्वतासन","अश्व संचालनासन","पादहस्तासन","हस्त उत्तानासन","प्रणामासन"],q=cycle/(88/12),i=Math.min(11,Math.floor(q));return [sunFrame(i,Math.max(0,i-1),ease(clamp((q-i)*3,0,1)),swap),names[i]]}
 if(title.includes("शवासन"))return [{...rest,view:"supine"},"पीठ के बल लेटें · चेहरा और हथेलियां ऊपर"];
@@ -129,7 +143,7 @@ if(title.includes("वीरभद्र"))return [blend(stand,Math.floor(r/20)%
 if(title.includes("मार्जारी")){let k=wave(r,8);return [catFrame(k),k<.5?"पीठ ऊपर गोल करें · श्वास छोड़ें":"छाती खोलें · सहज श्वास लें"];}
 if(title.includes("भुजंग"))return [cobraFrame(wave(r,10)),"पेट के बल · छाती हल्की उठाएं"];
 if(title.includes("बद्ध"))return [butterfly,"आराम से बैठें"];
-if(title.includes("दीवार"))return [blend(wall,wallNear,wave(r,4)),"दीवार पुश अप"];
+if(title.includes("दीवार")){let k=wave(r,5);return [wallFrame(k),r%5<2.5?"कोहनियां मोड़ें · शरीर सीधा रखें":"दीवार से धीरे दूर जाएं"];}
 if(title.includes("बैठना"))return [blend(chair,stand,wave(r,6)),"धीरे उठें और बैठें"];
 if(title.includes("एड़ि")||title.includes("टखने")){let q=blend(stand,stand,0),k=wave(r,4)*12;for(let key in q)if(key!=="head")q[key][1]-=k;return [q,"एड़ी उठाएं और नीचे रखें"]}
 if(title.includes("चाल")||title.includes("मार्चिंग"))return [walkFrame(r,title.includes("तेज")),"सहज कदम · विपरीत हाथ और पैर"];
@@ -188,7 +202,7 @@ function handSpec(p,s,t,side){
  else if(title.includes("भ्रामरी")){if(r>=2){mode="ear";angle=side<0?-2.65:2.65;thumb=side;}else mode="open";}
  else if(title.includes("अनुलोम")){let active=title.includes("बायां")?1:-1;if(side===active&&r>=2){mode="nasal";angle=side<0?-2.8:2.8;thumb=side;}}
  else if(title.includes("मार्जारी")||title.includes("भुजंग")){mode="floor";angle=-Math.PI/2;}
- else if(title.includes("दीवार")){mode="wall";angle=Math.PI;}
+ else if(title.includes("दीवार")){mode="wall";angle=Math.PI;thumb=1;}
  else if(title.includes("ताड़ासन")||title.includes("वीरभद्र")||title.includes("हास्य"))mode="open";
  else if(title.includes("स्वागत")){mode="prayer";angle=Math.PI;}
  else if(title.includes("शवासन")||title.includes("बद्ध")||title.includes("विश्राम"))mode="open";
@@ -286,6 +300,6 @@ let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];drawHe
 // Hands are painted in front of the face for ear/nose contact mudras.
 handFor(c,p,s,t,-1);handFor(c,p,s,t,1);c.restore()}
 function timer(c,t){let rem=Math.max(0,Math.ceil(3600-t)),x=83,y=72,r=45;c.save();rect(c,24,17,250,105,20,"#ffffffee");ellipse(c,x,y,r,r,"#f7faf7");for(let i=0;i<60;i++){let a=i*Math.PI/30;line(c,[x+Math.sin(a)*(r-(i%5?5:10)),y-Math.cos(a)*(r-(i%5?5:10))],[x+Math.sin(a)*(r-2),y-Math.cos(a)*(r-2)],"#637b68",i%5?1:2)}let a=rem/60*Math.PI/30,b=rem%60*Math.PI/30;line(c,[x,y],[x+Math.sin(a)*28,y-Math.cos(a)*28],"#254f3a",4);line(c,[x,y],[x+Math.sin(b)*38,y-Math.cos(b)*38],"#c25d3e",2);ellipse(c,x,y,4,4,"#254f3a");txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),194,76,35,"#254f3a","bold");txt(c,"शेष समय",194,99,14);c.restore()}
-window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(s.title.includes("दीवार"))rect(c,470,245,16,350,4,"#dbe6da");if(s.title.includes("बैठना")){rect(c,580,520,115,14,5,"#66786a");line(c,[590,530],[590,596],"#66786a",8);line(c,[685,530],[685,596],"#66786a",8)}
+window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}if(s.title.includes("बैठना")){rect(c,580,520,115,14,5,"#66786a");line(c,[590,530],[590,596],"#66786a",8);line(c,[685,530],[685,596],"#66786a",8)}
 figure(c,p,s,t,speaking);handDetail(c,p,s,t);timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 })();
