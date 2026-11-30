@@ -86,3 +86,6 @@ New `algorithmStep` action: `code` (array of lines), `line` (1-based), `arrays` 
 
 ## V0.1.33 — Preferred Madhur narration
 Microsoft Madhur is the preferred default voice for new and existing lessons with absent or empty voice settings. Match browser-exposed name variants, preserve explicit voice overrides, and fall back to the lesson language if Madhur is unavailable. The dropdown offers an explicit Automatic language voice option. Browser voice availability varies by device; no external TTS service is bundled.
+
+## V0.1.34 — Exact Microsoft मधुर Natural voice
+Default is `Microsoft मधुर Online (Natural) - Hindi (India)` with `hi-IN`. Recognizes legacy `Microsoft Madhur` and browser variants in Latin/Devanagari, prioritizes the exact natural online voice, synchronizes the language control, preserves explicit alternative voices and automatic language selection, and falls back to a Hindi voice if Madhur is not available. Existing empty/legacy default voice settings migrate at playback without rewriting lesson dialogues.

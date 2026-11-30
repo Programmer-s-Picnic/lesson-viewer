@@ -1,9 +1,9 @@
-import {validateAlgorithmStep} from "./algorithm.js?v=madhur33";
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=madhur33";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=madhur33";
-import {visemes} from "./lipsync.js?v=madhur33";
-import {travel} from "./rig.js?v=madhur33";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=madhur33";
+import {validateAlgorithmStep} from "./algorithm.js?v=madhur34";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=madhur34";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=madhur34";
+import {visemes} from "./lipsync.js?v=madhur34";
+import {travel} from "./rig.js?v=madhur34";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=madhur34";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight","intro","outro","algorithmStep"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -12,25 +12,31 @@ export function validate(p){
  p.scenes.forEach(s=>{if(!s||!Array.isArray(s.actions))throw Error("Scene actions required");s.actions.forEach(a=>check(a))});return p;
 }
 const clamp=(v,d,min,max)=>v!=null&&v!==""&&Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
-export const DEFAULT_VOICE="Microsoft Madhur";
+export const DEFAULT_VOICE="Microsoft मधुर Online (Natural) - Hindi (India)";
 export const AUTO_VOICE="__auto__";
+const norm=v=>String(v??"").normalize("NFC").trim().toLowerCase();
+export function isMadhurDefault(requested){
+ const n=norm(requested);
+ return !n||n==="microsoft madhur"||n===norm(DEFAULT_VOICE);
+}
+export function findMadhur(voices){
+ const exact=voices.find(v=>norm(v.name)===norm(DEFAULT_VOICE)||norm(v.voiceURI)===norm(DEFAULT_VOICE));
+ if(exact)return exact;
+ const matches=voices.filter(v=>/microsoft/i.test(v.name)&&/madhur|मधुर/i.test(v.name)&&/^hi(?:-|$)/i.test(v.lang));
+ return matches.find(v=>/natural/i.test(v.name)&&/online/i.test(v.name))||matches.find(v=>/natural/i.test(v.name))||matches[0]||null;
+}
 export function resolveVoice(voices,requested,lang){
- const name=String(requested||DEFAULT_VOICE).trim().toLowerCase(),locale=String(lang||"en-IN").toLowerCase();
- const exact=voices.find(v=>String(v.name).toLowerCase()===name||String(v.voiceURI).toLowerCase()===name);
- if(name!==AUTO_VOICE){
-  if(exact)return exact;
-  if(name===DEFAULT_VOICE.toLowerCase()){
-   const preferred=voices.find(v=>/microsoft/i.test(v.name)&&/\bmadhur\b/i.test(v.name))||voices.find(v=>/\bmadhur\b/i.test(v.name));
-   if(preferred)return preferred;
-  }
- }
- return voices.find(v=>String(v.lang).toLowerCase()===locale)||voices.find(v=>String(v.lang).toLowerCase().split("-")[0]===locale.split("-")[0])||null;
+ const preferred=isMadhurDefault(requested),name=norm(requested),locale=norm(preferred?"hi-IN":lang||"en-IN");
+ if(preferred){const v=findMadhur(voices);if(v)return v;}
+ else if(name!==AUTO_VOICE){const v=voices.find(v=>norm(v.name)===name||norm(v.voiceURI)===name);if(v)return v;}
+ return voices.find(v=>norm(v.lang)===locale)||voices.find(v=>norm(v.lang).split("-")[0]===locale.split("-")[0])||null;
 }
 
-const defaults={voice:DEFAULT_VOICE,lang:"en-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
+const defaults={voice:DEFAULT_VOICE,lang:"hi-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
 export function voiceSettings(p,scene={},action={},segment={}){
  const merged={...defaults,...p.speechProfile,...(p.voiceProfiles?.[scene.voiceProfile]||{}),...(scene.speechOverride===false?{}:scene.speechProfile||{}),...(p.voiceProfiles?.[action.voiceProfile]||{}),...action,...(p.voiceProfiles?.[segment.voiceProfile]||{}),...segment};
- return {...merged,voice:merged.voice||DEFAULT_VOICE,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
+ const preferred=isMadhurDefault(merged.voice);
+ return {...merged,voice:preferred?DEFAULT_VOICE:merged.voice,lang:preferred?"hi-IN":merged.lang,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
 }
 export class Player{
  constructor(canvas,onStatus=()=>{},onScene=()=>{}){this.canvas=canvas;this.onStatus=onStatus;this.onScene=onScene;this.state=fresh();this.project=null;this.controller=null;this.frame=0;this.speechToken=0;}
