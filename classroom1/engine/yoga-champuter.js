@@ -68,14 +68,14 @@ function upright(kind){
 // exchange swaps only ankle targets (and not the entire body).
 const sunTargets=[
  upright("prayer"),upright("up"),
- {h:[-20,-140],lean:145,feet:[[-24,0],[-14,0]],hands:[[75,0],[87,0]],head:150,elbow:[-1,-1]},
+ {h:[-20,-140],lean:115,feet:[[-24,0],[-14,0]],hands:[[100,0],[110,0]],head:112,elbow:[-1,-1]},
  {h:[-38,-72],lean:70,feet:[[-161,0],[43,0]],hands:[[113,0],[124,0]],head:20,elbow:[-1,-1]},
  {h:[-65,-74],lean:78,feet:[[-190,0],[-180,0]],hands:[[64,0],[75,0]],head:65,elbow:[-1,-1]},
  {h:[-65,-42],lean:83,feet:[[-196,0],[-186,0]],hands:[[56,0],[67,0]],head:65,elbow:[-1,-1]},
  {h:[-70,-19],lean:49,feet:[[-207,-8],[-197,-8]],hands:[[24,0],[34,0]],head:12,elbow:[-1,-1]},
- {h:[-30,-116],lean:146,feet:[[-114,0],[-104,0]],hands:[[90,0],[101,0]],head:160,elbow:[-1,-1]},
+ {h:[-30,-136],lean:115,feet:[[-84,0],[-74,0]],hands:[[115,0],[126,0]],head:110,elbow:[-1,-1]},
  {h:[-38,-72],lean:70,feet:[[43,0],[-161,0]],hands:[[113,0],[124,0]],head:20,elbow:[-1,-1]},
- {h:[-20,-140],lean:145,feet:[[-24,0],[-14,0]],hands:[[75,0],[87,0]],head:150,elbow:[-1,-1]},
+ {h:[-20,-140],lean:115,feet:[[-24,0],[-14,0]],hands:[[100,0],[110,0]],head:112,elbow:[-1,-1]},
  upright("up"),upright("prayer")
 ];
 function sunFrame(index,previous,k,swap){
