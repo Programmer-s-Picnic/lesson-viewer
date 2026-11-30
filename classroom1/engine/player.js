@@ -1,9 +1,9 @@
-import {validateAlgorithmStep} from "./algorithm.js?v=algo32";
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=algo32";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=algo32";
-import {visemes} from "./lipsync.js?v=algo32";
-import {travel} from "./rig.js?v=algo32";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=algo32";
+import {validateAlgorithmStep} from "./algorithm.js?v=madhur33";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=madhur33";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=madhur33";
+import {visemes} from "./lipsync.js?v=madhur33";
+import {travel} from "./rig.js?v=madhur33";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=madhur33";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight","intro","outro","algorithmStep"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -12,10 +12,25 @@ export function validate(p){
  p.scenes.forEach(s=>{if(!s||!Array.isArray(s.actions))throw Error("Scene actions required");s.actions.forEach(a=>check(a))});return p;
 }
 const clamp=(v,d,min,max)=>v!=null&&v!==""&&Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
-const defaults={voice:"",lang:"en-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
+export const DEFAULT_VOICE="Microsoft Madhur";
+export const AUTO_VOICE="__auto__";
+export function resolveVoice(voices,requested,lang){
+ const name=String(requested||DEFAULT_VOICE).trim().toLowerCase(),locale=String(lang||"en-IN").toLowerCase();
+ const exact=voices.find(v=>String(v.name).toLowerCase()===name||String(v.voiceURI).toLowerCase()===name);
+ if(name!==AUTO_VOICE){
+  if(exact)return exact;
+  if(name===DEFAULT_VOICE.toLowerCase()){
+   const preferred=voices.find(v=>/microsoft/i.test(v.name)&&/\bmadhur\b/i.test(v.name))||voices.find(v=>/\bmadhur\b/i.test(v.name));
+   if(preferred)return preferred;
+  }
+ }
+ return voices.find(v=>String(v.lang).toLowerCase()===locale)||voices.find(v=>String(v.lang).toLowerCase().split("-")[0]===locale.split("-")[0])||null;
+}
+
+const defaults={voice:DEFAULT_VOICE,lang:"en-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
 export function voiceSettings(p,scene={},action={},segment={}){
  const merged={...defaults,...p.speechProfile,...(p.voiceProfiles?.[scene.voiceProfile]||{}),...(scene.speechOverride===false?{}:scene.speechProfile||{}),...(p.voiceProfiles?.[action.voiceProfile]||{}),...action,...(p.voiceProfiles?.[segment.voiceProfile]||{}),...segment};
- return {...merged,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
+ return {...merged,voice:merged.voice||DEFAULT_VOICE,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
 }
 export class Player{
  constructor(canvas,onStatus=()=>{},onScene=()=>{}){this.canvas=canvas;this.onStatus=onStatus;this.onScene=onScene;this.state=fresh();this.project=null;this.controller=null;this.frame=0;this.speechToken=0;}
@@ -26,7 +41,7 @@ export class Player{
  stop(){this.controller?.abort();this.controller=null;cancelAnimationFrame(this.frame);this.speechToken++;globalThis.speechSynthesis?.cancel();this.state.speaking=false;this.state.speechClock=null;this.state.caption="";this.state.pose="idle";this.state.marker=null;this.state.branding=null;this.state.algorithm=null;this.render();}
  check(signal){if(signal.aborted)throw new DOMException("Stopped","AbortError")}
  tween(seconds,fn,signal){this.check(signal);if(seconds<=0){fn(1);this.render();return Promise.resolve()}return new Promise((resolve,reject)=>{const start=performance.now();let id;const abort=()=>{cancelAnimationFrame(id);reject(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});const step=now=>{if(signal.aborted)return;const t=Math.min(1,(now-start)/(seconds*1000));fn(t);if(t===1){signal.removeEventListener("abort",abort);resolve()}else id=requestAnimationFrame(step)};id=requestAnimationFrame(step)})}
- async speak(text,settings,signal){this.check(signal);if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)throw Error("Speech synthesis is unavailable in this browser");const synth=speechSynthesis;const u=new SpeechSynthesisUtterance(text);const voices=synth.getVoices();const voice=voices.find(v=>v.name===settings.voice||v.voiceURI===settings.voice)||voices.find(v=>v.lang.toLowerCase()===String(settings.lang).toLowerCase())||voices.find(v=>v.lang.split("-")[0]===String(settings.lang).split("-")[0]);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=text;const token=++this.speechToken;
+ async speak(text,settings,signal){this.check(signal);if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)throw Error("Speech synthesis is unavailable in this browser");const synth=speechSynthesis;const u=new SpeechSynthesisUtterance(text);const voices=synth.getVoices();const voice=resolveVoice(voices,settings.voice,settings.lang);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=text;const token=++this.speechToken;
  await new Promise((resolve,reject)=>{let timer;let settled=false;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",abort);if(this.speechToken===token){this.state.speaking=false;this.state.speechClock=null;this.state.caption=""}error?reject(error):resolve()};const abort=()=>{synth.cancel();finish(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});u.onstart=()=>{if(this.speechToken===token){this.state.speaking=true;this.state.speechClock={at:performance.now(),text,rate:settings.rate,tokens:visemes(text)}}};u.onboundary=e=>{if(this.speechToken===token&&Number.isInteger(e.charIndex)){const tail=text.slice(e.charIndex);this.state.speechClock={at:performance.now(),text:tail,rate:settings.rate,tokens:visemes(tail)}}};u.onpause=()=>{if(this.speechToken===token){this.state.speaking=false;if(this.state.speechClock)this.state.speechClock.paused=performance.now()}};u.onresume=()=>{if(this.speechToken===token){this.state.speaking=true;const q=this.state.speechClock;if(q?.paused!=null){q.at+=performance.now()-q.paused;delete q.paused}}};u.onend=()=>finish();u.onerror=e=>finish(Error("Speech error: "+e.error));timer=setTimeout(()=>{finish(Error("Speech timed out"));synth.cancel()},Math.max(20000,text.length*350));try{synth.speak(u)}catch(e){finish(e)}})}
  async turn(target,signal,duration=.4){if(this.project?.teacher?.renderRotation===false){this.state.angle=0;return;}const s=this.state;const map={camera:0,audience:0,front:0,back:Math.PI,whiteboard:Math.PI,board:Math.PI,writing:-3*Math.PI/4,left:-Math.PI/2,right:Math.PI/2,computer:Math.PI/2,screen:Math.PI/2,output:Math.PI/2};const to=map[target]??0,from=s.angle||0;const diff=Math.atan2(Math.sin(to-from),Math.cos(to-from));if(Math.abs(diff)<.01){s.angle=to;return;}await this.tween(Math.max(duration,Math.abs(diff)/Math.PI*.85),t=>{const e=t*t*(3-2*t);s.angle=from+diff*e;s.turnWeight=Math.sin(Math.PI*t)} ,signal);s.angle=to;s.turnWeight=0;}
  async stageTeaching(target,signal){const s=this.state,to=teachingPosition(target),from=s.x,dist=Math.abs(to-from);if(dist<4)return;s.pose="walk";s.gait=0;s.facing=to>=from?1:-1;await this.tween(Math.max(.25,dist/240),t=>{s.x=from+(to-from)*travel(t,.16);s.gait=Math.abs(s.x-from)/128;s.gaitWeight=Math.min(1,t/.16,(1-t)/.16)},signal);s.x=to;s.gaitWeight=0;s.pose="idle";}

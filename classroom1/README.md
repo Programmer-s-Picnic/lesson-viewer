@@ -83,3 +83,6 @@ Set `fullScreen:true` on screen `showMaterial` actions and use camera `screenClo
 
 ## V0.1.32 — Semantic algorithm visualizer
 New `algorithmStep` action: `code` (array of lines), `line` (1-based), `arrays` (1–3 rows with id, label, values, optional tags), `focus` (array/index/role), optional `change` (array/index/before), `move` (from/to array/index/value), `expressions`, `exp`, `digits`, `title`, `phase`, `duration`. Canvas-native full-frame display; code window follows active statement, counters animate, values move between cells, expression substitutions reveal in sequence, and captions have a reserved strip. Use parallel speak and algorithmStep for narration. `camera`, `showMaterial` and other non-speech/non-wait actions exit the visualizer. This is a semantic trace, not a live Python interpreter. Older JSONs stay supported.
+
+## V0.1.33 — Preferred Madhur narration
+Microsoft Madhur is the preferred default voice for new and existing lessons with absent or empty voice settings. Match browser-exposed name variants, preserve explicit voice overrides, and fall back to the lesson language if Madhur is unavailable. The dropdown offers an explicit Automatic language voice option. Browser voice availability varies by device; no external TTS service is bundled.

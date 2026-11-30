@@ -1,9 +1,9 @@
-import {drawAlgorithm} from "./algorithm.js?v=algo32";
-import {drawBrand} from "./branding.js?v=algo32";
-import {writingGrip} from "./handwriting.js?v=algo32";
-import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=algo32";
-import {solve,legPose,safeFrame,solveWritingArm,forwardArm,downElbow} from "./rig.js?v=algo32";
-import {mouthAt} from "./lipsync.js?v=algo32";
+import {drawAlgorithm} from "./algorithm.js?v=madhur33";
+import {drawBrand} from "./branding.js?v=madhur33";
+import {writingGrip} from "./handwriting.js?v=madhur33";
+import {locate,strokePaths,partialPath,handReach,contentShot,speechEnvelope} from "./director.js?v=madhur33";
+import {solve,legPose,safeFrame,solveWritingArm,forwardArm,downElbow} from "./rig.js?v=madhur33";
+import {mouthAt} from "./lipsync.js?v=madhur33";
 // Persistent classroom renderer. World coordinates are 1280 x 720.
 const W=1280,H=720;
 export const zones={center:640,whiteboard:540,computer:975,screen:735};
