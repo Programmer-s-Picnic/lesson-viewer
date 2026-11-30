@@ -89,3 +89,6 @@ Microsoft Madhur is the preferred default voice for new and existing lessons wit
 
 ## V0.1.34 — Exact Microsoft मधुर Natural voice
 Default is `Microsoft मधुर Online (Natural) - Hindi (India)` with `hi-IN`. Recognizes legacy `Microsoft Madhur` and browser variants in Latin/Devanagari, prioritizes the exact natural online voice, synchronizes the language control, preserves explicit alternative voices and automatic language selection, and falls back to a Hindi voice if Madhur is not available. Existing empty/legacy default voice settings migrate at playback without rewriting lesson dialogues.
+
+## V0.1.35 — Resilient narration during recording
+Short sentence-aware TTS chunks, retry of the chosen voice, language-compatible fallback (local voices first), speech-start and completion timeouts, cancellation-aware recovery and visible fallback reporting. Failed voices are bypassed for the rest of a playback; Madhur remains preferred on the next playback. If all attempts fail, export stops instead of silently omitting narration. Browser online TTS and shared audio availability remain external dependencies.

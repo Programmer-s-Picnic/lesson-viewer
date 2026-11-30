@@ -1,9 +1,9 @@
-import {validateAlgorithmStep} from "./algorithm.js?v=madhur34";
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=madhur34";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=madhur34";
-import {visemes} from "./lipsync.js?v=madhur34";
-import {travel} from "./rig.js?v=madhur34";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=madhur34";
+import {validateAlgorithmStep} from "./algorithm.js?v=speech35";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=speech35";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=speech35";
+import {visemes} from "./lipsync.js?v=speech35";
+import {travel} from "./rig.js?v=speech35";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=speech35";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight","intro","outro","algorithmStep"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -32,6 +32,21 @@ export function resolveVoice(voices,requested,lang){
  return voices.find(v=>norm(v.lang)===locale)||voices.find(v=>norm(v.lang).split("-")[0]===locale.split("-")[0])||null;
 }
 
+// Limit long network TTS requests without changing their words.
+export function speechChunks(value,max=180){
+ const words=String(value).trim().split(/\s+/u).filter(Boolean),out=[];let line="";
+ for(const word of words){if(line&&(line.length+1+word.length>max)){out.push(line);line="";}line+=(line?" ":"")+word;if(line.length>=65&&/[।.!?]$/u.test(word)){out.push(line);line="";}}
+ if(line)out.push(line);return out;
+}
+export function speechCandidates(voices,settings,preferred){
+ const lang=norm(preferred?.lang||settings.lang||"hi-IN"),base=lang.split("-")[0];
+ const compatible=voices.filter(v=>norm(v.lang).split("-")[0]===base&&v!==preferred);
+ compatible.sort((a,b)=>Number(b.localService===true)-Number(a.localService===true)||Number(norm(b.lang)===lang)-Number(norm(a.lang)===lang));
+ // Retry preferred once, then try at most two language-compatible alternatives.
+ return [preferred||null,preferred||null,...compatible.slice(0,2),...(preferred?[null]:[])];
+}
+export function speechDelay(ms,signal){return new Promise((resolve,reject)=>{if(signal.aborted){reject(new DOMException("Stopped","AbortError"));return;}let id;const abort=()=>{clearTimeout(id);signal.removeEventListener("abort",abort);reject(new DOMException("Stopped","AbortError"))};id=setTimeout(()=>{signal.removeEventListener("abort",abort);resolve()},ms);signal.addEventListener("abort",abort,{once:true});});}
+
 const defaults={voice:DEFAULT_VOICE,lang:"hi-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
 export function voiceSettings(p,scene={},action={},segment={}){
  const merged={...defaults,...p.speechProfile,...(p.voiceProfiles?.[scene.voiceProfile]||{}),...(scene.speechOverride===false?{}:scene.speechProfile||{}),...(p.voiceProfiles?.[action.voiceProfile]||{}),...action,...(p.voiceProfiles?.[segment.voiceProfile]||{}),...segment};
@@ -39,7 +54,7 @@ export function voiceSettings(p,scene={},action={},segment={}){
  return {...merged,voice:preferred?DEFAULT_VOICE:merged.voice,lang:preferred?"hi-IN":merged.lang,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
 }
 export class Player{
- constructor(canvas,onStatus=()=>{},onScene=()=>{}){this.canvas=canvas;this.onStatus=onStatus;this.onScene=onScene;this.state=fresh();this.project=null;this.controller=null;this.frame=0;this.speechToken=0;}
+ constructor(canvas,onStatus=()=>{},onScene=()=>{}){this.canvas=canvas;this.onStatus=onStatus;this.onScene=onScene;this.state=fresh();this.project=null;this.controller=null;this.frame=0;this.speechToken=0;this.speechFallbacks=new Set();this.failedSpeechVoices=new Set();}
  setProject(p){this.stop();this.project=validate(p);this.state=fresh();this.state.x=zones[p.teacher?.initialPosition]??zones.center;this.state.cameraRect=cameraRect("wide",this.portrait);this.render();}
  get portrait(){return this.canvas.height>this.canvas.width}
  render(){if(this.project)draw(this.canvas,this.state,this.project)}
@@ -47,8 +62,41 @@ export class Player{
  stop(){this.controller?.abort();this.controller=null;cancelAnimationFrame(this.frame);this.speechToken++;globalThis.speechSynthesis?.cancel();this.state.speaking=false;this.state.speechClock=null;this.state.caption="";this.state.pose="idle";this.state.marker=null;this.state.branding=null;this.state.algorithm=null;this.render();}
  check(signal){if(signal.aborted)throw new DOMException("Stopped","AbortError")}
  tween(seconds,fn,signal){this.check(signal);if(seconds<=0){fn(1);this.render();return Promise.resolve()}return new Promise((resolve,reject)=>{const start=performance.now();let id;const abort=()=>{cancelAnimationFrame(id);reject(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});const step=now=>{if(signal.aborted)return;const t=Math.min(1,(now-start)/(seconds*1000));fn(t);if(t===1){signal.removeEventListener("abort",abort);resolve()}else id=requestAnimationFrame(step)};id=requestAnimationFrame(step)})}
- async speak(text,settings,signal){this.check(signal);if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)throw Error("Speech synthesis is unavailable in this browser");const synth=speechSynthesis;const u=new SpeechSynthesisUtterance(text);const voices=synth.getVoices();const voice=resolveVoice(voices,settings.voice,settings.lang);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=text;const token=++this.speechToken;
- await new Promise((resolve,reject)=>{let timer;let settled=false;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",abort);if(this.speechToken===token){this.state.speaking=false;this.state.speechClock=null;this.state.caption=""}error?reject(error):resolve()};const abort=()=>{synth.cancel();finish(new DOMException("Stopped","AbortError"))};signal.addEventListener("abort",abort,{once:true});u.onstart=()=>{if(this.speechToken===token){this.state.speaking=true;this.state.speechClock={at:performance.now(),text,rate:settings.rate,tokens:visemes(text)}}};u.onboundary=e=>{if(this.speechToken===token&&Number.isInteger(e.charIndex)){const tail=text.slice(e.charIndex);this.state.speechClock={at:performance.now(),text:tail,rate:settings.rate,tokens:visemes(tail)}}};u.onpause=()=>{if(this.speechToken===token){this.state.speaking=false;if(this.state.speechClock)this.state.speechClock.paused=performance.now()}};u.onresume=()=>{if(this.speechToken===token){this.state.speaking=true;const q=this.state.speechClock;if(q?.paused!=null){q.at+=performance.now()-q.paused;delete q.paused}}};u.onend=()=>finish();u.onerror=e=>finish(Error("Speech error: "+e.error));timer=setTimeout(()=>{finish(Error("Speech timed out"));synth.cancel()},Math.max(20000,text.length*350));try{synth.speak(u)}catch(e){finish(e)}})}
+ async speak(text,settings,signal){
+ this.check(signal);if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)throw Error("Speech synthesis is unavailable in this browser");const synth=globalThis.speechSynthesis;
+ let voices=synth.getVoices();if(!voices.length){await speechDelay(300,signal);voices=synth.getVoices();}
+ const preferred=resolveVoice(voices,settings.voice,settings.lang),key=v=>v?.voiceURI||v?.name||"__browser_default__";
+ const locale=preferred?.lang||settings.lang||"hi-IN";
+ for(const chunk of speechChunks(text)){
+  let remaining=chunk,lastError=null,success=false;
+  let candidates=speechCandidates(voices,settings,preferred).filter(v=>!this.failedSpeechVoices.has(key(v)));
+  if(!candidates.length)candidates=speechCandidates(voices,settings,preferred);
+  for(let attempt=0;attempt<candidates.length;attempt++){
+   this.check(signal);const voice=candidates[attempt];
+   try{await this.speakOnce(remaining,{...settings,lang:locale},voice,signal);success=true;
+    if(key(voice)!==key(preferred)){this.speechFallbacks.add(voice?.name||"browser language voice");this.onStatus("Narration recovered using "+(voice?.name||"browser language voice")+".");}
+    break;
+   }catch(e){if(signal.aborted||e.name==="AbortError")throw e;lastError=e;
+    if(["not-allowed","invalid-argument"].includes(e.speechCode))throw e;
+    // Resume from last reported word boundary. Some voices report no
+    // boundaries; in that case replay this short chunk rather than omit words.
+    if(Number.isInteger(e.charIndex)&&e.charIndex>0&&e.charIndex<remaining.length)remaining=remaining.slice(e.charIndex).trimStart()||remaining;
+    if(attempt>0||key(candidates[attempt+1])!==key(voice))this.failedSpeechVoices.add(key(voice));
+    this.onStatus("Speech "+(e.speechCode||"failed")+" — retry "+(attempt+1)+"/"+(candidates.length-1)+"…");
+    synth.cancel();await speechDelay(350,signal);if(synth.paused)synth.resume();
+   }
+  }
+  if(!success)throw Error("Narration failed after retries ("+(lastError?.speechCode||lastError?.message||"unknown")+"). Test voice & lip sync, check internet, or select another "+locale+" voice. No silent lesson saved.");
+ }
+ }
+ async speakOnce(text,settings,voice,signal){this.check(signal);const synth=globalThis.speechSynthesis,u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=text;const token=++this.speechToken;
+ await new Promise((resolve,reject)=>{let timer,startTimer,settled=false,lastIndex=0;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);clearTimeout(startTimer);signal.removeEventListener("abort",abort);if(this.speechToken===token){this.state.speaking=false;this.state.speechClock=null;this.state.caption=""}error?reject(error):resolve()};const fail=code=>{const error=Error("Speech error: "+code);error.speechCode=code;error.charIndex=lastIndex;finish(error)};const abort=()=>{finish(new DOMException("Stopped","AbortError"));synth.cancel()};signal.addEventListener("abort",abort,{once:true});
+ u.onstart=()=>{clearTimeout(startTimer);if(this.speechToken===token){this.state.speaking=true;this.state.speechClock={at:performance.now(),text,rate:settings.rate,tokens:visemes(text)}}};
+ u.onboundary=e=>{if(Number.isInteger(e.charIndex)){lastIndex=Math.max(lastIndex,e.charIndex);if(this.speechToken===token){const tail=text.slice(e.charIndex);this.state.speechClock={at:performance.now(),text:tail,rate:settings.rate,tokens:visemes(tail)}}}};
+ u.onpause=()=>{if(this.speechToken===token){this.state.speaking=false;if(this.state.speechClock)this.state.speechClock.paused=performance.now()}};
+ u.onresume=()=>{if(this.speechToken===token){this.state.speaking=true;const q=this.state.speechClock;if(q?.paused!=null){q.at+=performance.now()-q.paused;delete q.paused}}};
+ u.onend=()=>finish();u.onerror=e=>fail(e.error||"unknown");startTimer=setTimeout(()=>{fail("start-timeout");synth.cancel()},12000);timer=setTimeout(()=>{fail("speech-timeout");synth.cancel()},Math.max(25000,text.length*400));try{if(synth.paused)synth.resume();synth.speak(u)}catch(e){fail(e.message||"synthesis-failed")}})}
+
  async turn(target,signal,duration=.4){if(this.project?.teacher?.renderRotation===false){this.state.angle=0;return;}const s=this.state;const map={camera:0,audience:0,front:0,back:Math.PI,whiteboard:Math.PI,board:Math.PI,writing:-3*Math.PI/4,left:-Math.PI/2,right:Math.PI/2,computer:Math.PI/2,screen:Math.PI/2,output:Math.PI/2};const to=map[target]??0,from=s.angle||0;const diff=Math.atan2(Math.sin(to-from),Math.cos(to-from));if(Math.abs(diff)<.01){s.angle=to;return;}await this.tween(Math.max(duration,Math.abs(diff)/Math.PI*.85),t=>{const e=t*t*(3-2*t);s.angle=from+diff*e;s.turnWeight=Math.sin(Math.PI*t)} ,signal);s.angle=to;s.turnWeight=0;}
  async stageTeaching(target,signal){const s=this.state,to=teachingPosition(target),from=s.x,dist=Math.abs(to-from);if(dist<4)return;s.pose="walk";s.gait=0;s.facing=to>=from?1:-1;await this.tween(Math.max(.25,dist/240),t=>{s.x=from+(to-from)*travel(t,.16);s.gait=Math.abs(s.x-from)/128;s.gaitWeight=Math.min(1,t/.16,(1-t)/.16)},signal);s.x=to;s.gaitWeight=0;s.pose="idle";}
  async moveWriting(to,signal){const s=this.state,from=s.x,dist=Math.abs(to-from);if(dist<5)return;s.marker=null;s.pose="walk";s.facing=to>=from?1:-1;await this.tween(Math.max(.12,dist/360),t=>{s.x=from+(to-from)*travel(t);s.gait=Math.abs(s.x-from)/128;s.gaitWeight=Math.min(1,t/.16,(1-t)/.16)},signal);s.x=to;s.gaitWeight=0;s.pose="idle";}
@@ -97,6 +145,6 @@ export class Player{
  case "clearMaterial":s.material=null;s.boardMaterial=null;s.highlight=null;s.message="";break;
  case "showText":s.message=a.text;break;
  }}
- async play(){if(!this.project)throw Error("No lesson loaded");this.stop();const ctrl=new AbortController();this.controller=ctrl;const signal=ctrl.signal;this.state=fresh();this.state.x=zones[this.project.teacher?.initialPosition]??zones.center;this.state.cameraRect=cameraRect("wide",this.portrait);const start=performance.now();const tick=now=>{if(signal.aborted||this.controller!==ctrl)return;this.state.time=(now-start)/1000;this.render();this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick);
- try{const brand=this.project.branding||{},contains=(kind)=>this.project.scenes.some(sc=>sc.actions.some(a=>a.action===kind||a.parallel?.some(b=>b.action===kind)));if(brand.enabled!==false&&brand.intro!==false&&!contains("intro"))await this.action({action:"intro"},{},signal);for(let i=0;i<this.project.scenes.length;i++){const scene=this.project.scenes[i];this.onScene(i);this.onStatus("Scene "+(i+1)+" / "+this.project.scenes.length+": "+(scene.title||scene.type));const sequence=directScene(scene,this.project);for(let j=0;j<sequence.length;j++){const a=sequence[j],next=sequence[j+1],boardOps=["write","underline","drawDiagram","erase"];await this.action(boardOps.includes(a.action)&&boardOps.includes(next?.action)?{...a,keepWriting:true}:a,scene,signal)}if(this.state.z>0)await this.revealBoard(signal)}if(brand.enabled!==false&&brand.outro!==false&&!contains("outro"))await this.action({action:"outro"},{},signal);this.onStatus("Lesson complete.");return true}catch(e){if(e.name!=="AbortError"){this.onStatus(e.message);throw e}return false}finally{if(this.controller===ctrl){cancelAnimationFrame(this.frame);ctrl.abort();this.controller=null;this.state.speaking=false;this.state.pose="idle";this.render();this.onScene(-1)}}}
+ async play(){if(!this.project)throw Error("No lesson loaded");this.stop();this.speechFallbacks.clear();this.failedSpeechVoices.clear();const ctrl=new AbortController();this.controller=ctrl;const signal=ctrl.signal;this.state=fresh();this.state.x=zones[this.project.teacher?.initialPosition]??zones.center;this.state.cameraRect=cameraRect("wide",this.portrait);const start=performance.now();const tick=now=>{if(signal.aborted||this.controller!==ctrl)return;this.state.time=(now-start)/1000;this.render();this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick);
+ try{const brand=this.project.branding||{},contains=(kind)=>this.project.scenes.some(sc=>sc.actions.some(a=>a.action===kind||a.parallel?.some(b=>b.action===kind)));if(brand.enabled!==false&&brand.intro!==false&&!contains("intro"))await this.action({action:"intro"},{},signal);for(let i=0;i<this.project.scenes.length;i++){const scene=this.project.scenes[i];this.onScene(i);this.onStatus("Scene "+(i+1)+" / "+this.project.scenes.length+": "+(scene.title||scene.type));const sequence=directScene(scene,this.project);for(let j=0;j<sequence.length;j++){const a=sequence[j],next=sequence[j+1],boardOps=["write","underline","drawDiagram","erase"];await this.action(boardOps.includes(a.action)&&boardOps.includes(next?.action)?{...a,keepWriting:true}:a,scene,signal)}if(this.state.z>0)await this.revealBoard(signal)}if(brand.enabled!==false&&brand.outro!==false&&!contains("outro"))await this.action({action:"outro"},{},signal);this.onStatus("Lesson complete."+(this.speechFallbacks.size?" Voice fallback used: "+[...this.speechFallbacks].join(", "):""));return true}catch(e){if(e.name!=="AbortError"){this.onStatus(e.message);throw e}return false}finally{if(this.controller===ctrl){cancelAnimationFrame(this.frame);ctrl.abort();this.controller=null;this.state.speaking=false;this.state.pose="idle";this.render();this.onScene(-1)}}}
 }
