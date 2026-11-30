@@ -77,3 +77,6 @@ Alternating continuous horizontal duster passes, reach-planned repositioning, wi
 
 ## V0.1.27 — Signature intro and outro
 Automatic 4.5-second intro and 7-second outro for existing and new lessons, rendered into the recording canvas. Animated code emblem, original vector motion graphics, lesson title, Champuter namashkar, staggered Like/Share/Subscribe/Comment and website. Hindi/English labels and portrait layout. `branding: {enabled:false}` disables automatic branding; `intro:false` or `outro:false` disables either. Override `introDuration`, `outroDuration`, `title`, `challenge`. Explicit `intro` and `outro` actions prevent automatic duplicates. Test intro / outro toolbar previews only branding. No external assets or audio dependencies.
+
+## V0.1.31 — Full-frame lesson presentations
+Set `fullScreen:true` on screen `showMaterial` actions and use camera `screenClose` (or `desk`). Images use the available exported canvas at their original aspect ratio, code uses a larger line-numbered viewport with optional `fontSize` (maximum 48 at reference width 1280), and output has a dedicated panel. Captions reserve their own strip. Wide shots and normal lessons are unchanged; clearMaterial restores the classroom. Browser playback verification pending.
