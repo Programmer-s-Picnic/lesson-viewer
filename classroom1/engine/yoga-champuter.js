@@ -159,7 +159,7 @@ if(title.includes("कटि"))return [blend(Math.floor(r/6)%2?mirror(twist):twi
 if(title.includes("वीरभद्र"))return [blend(stand,Math.floor(r/20)%2?mirror(lunge):lunge,clamp(wave(r,20)*2,0,1)),"स्थिर और सहज"];
 if(title.includes("मार्जारी")){let k=wave(r,8);return [catFrame(k),k<.5?"पीठ ऊपर गोल करें · श्वास छोड़ें":"छाती खोलें · सहज श्वास लें"];}
 if(title.includes("भुजंग"))return [cobraFrame(wave(r,10)),"पेट के बल · छाती हल्की उठाएं"];
-if(title.includes("बद्ध"))return [butterfly,"आराम से बैठें"];
+if(title.includes("बद्ध")||s.exercise==="butterfly"){if(s.exercise!=="butterfly")return [butterfly,"आराम से बैठें"];let q=blend(butterfly,butterfly,0),k=r<12||r>=50?0:wave(r-12,3)*ease(clamp((r-12)/3,0,1))*ease(clamp((50-r)/3,0,1));q.lk=[-106+13*k,-22-30*k];q.rk=[106-13*k,-22-30*k];q.lw=[-28,-22];q.rw=[28,-22];q.butterfly=true;return [q,r<12?"तलवे मिलाएं · सहज बैठें":r<50?"घुटनों को धीरे ऊपर-नीचे करें":"घुटनों को आराम दें · श्वास सहज"];}
 if(title.includes("दीवार")){let k=wave(r,5);return [wallFrame(k),r%5<2.5?"कोहनियां मोड़ें · शरीर सीधा रखें":"दीवार से धीरे दूर जाएं"];}
 if(title.includes("बैठना"))return [blend(chair,stand,wave(r,6)),"धीरे उठें और बैठें"];
 if(title.includes("एड़ि")||title.includes("टखने")){let q=blend(stand,stand,0),k=wave(r,4)*12;for(let key in q)if(key!=="head")q[key][1]-=k;return [q,"एड़ी उठाएं और नीचे रखें"]}
@@ -222,7 +222,7 @@ function handSpec(p,s,t,side){
  else if(title.includes("दीवार")){mode="wall";angle=Math.PI;thumb=1;}
  else if(title.includes("ताड़ासन")||title.includes("वीरभद्र")||title.includes("हास्य"))mode="open";
  else if(title.includes("स्वागत")){mode="prayer";angle=Math.PI;}
- else if(title.includes("शवासन")||title.includes("बद्ध")||title.includes("विश्राम"))mode="open";
+ else if(s.exercise==="butterfly"){mode="curl";angle=side<0?-.35:.35;}else if(title.includes("शवासन")||title.includes("बद्ध")||title.includes("विश्राम"))mode="open";
  return {w,el,angle,mode,thumb,flex};
 }
 function handFor(c,p,s,t,side,col=skin){let h=handSpec(p,s,t,side);drawHand(c,h.w,h.angle,h.mode,h.thumb,col,h.flex)}
@@ -322,7 +322,7 @@ function supineFigure(c,t){
 
 function figure(c,p,s,t,speaking){if(p.view==="supine"){supineFigure(c,t);return;}if(p.view==="profile"){profileFigure(c,p,s,t,speaking);return;}let baseY=600,k=1.08;c.save();c.translate(640,baseY);c.scale(k,k);let {n,h}=p,dx=h[0]-n[0],dy=h[1]-n[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,per=[uy,-ux],a=(pt,d)=>[pt[0]+per[0]*d,pt[1]+per[1]*d],rootL=a(h,-25),rootR=a(h,25),shL=a(n,-37),shR=a(n,37);
 // In front-facing upright poses the two knees must bend independently outward, not share a lateral bend.
-for(let [root,knee,ank,side] of [[rootL,p.lk,p.la,-1],[rootR,p.rk,p.ra,1]]){if(!p.chair&&h[1]<-100&&Math.abs(n[0]-h[0])<60&&Math.abs(ank[1])<20&&Math.abs(p.la[0]-p.ra[0])<100){let q=ik(root,ank,66,66,side);knee=q.joint;ank=q.end;}line(c,root,knee,skin,22);line(c,knee,ank,skin,16);ellipse(c,...knee,9,9,skin);line(c,root,[mix(root[0],knee[0],.75),mix(root[1],knee[1],.75)],shorts,32);c.save();c.translate(...ank);rect(c,-11,-8,32,14,5,"#263547");rect(c,-11,3,32,3,1,"#17263b");c.restore()}
+for(let [root,knee,ank,side] of [[rootL,p.lk,p.la,-1],[rootR,p.rk,p.ra,1]]){if(!p.chair&&h[1]<-100&&Math.abs(n[0]-h[0])<60&&Math.abs(ank[1])<20&&Math.abs(p.la[0]-p.ra[0])<100){let q=ik(root,ank,66,66,side);knee=q.joint;ank=q.end;}line(c,root,knee,skin,22);line(c,knee,ank,skin,16);ellipse(c,...knee,9,9,skin);line(c,root,[mix(root[0],knee[0],.75),mix(root[1],knee[1],.75)],shorts,32);c.save();c.translate(...ank);if(p.butterfly){c.rotate(side*-.65);ellipse(c,0,-5,11,19,skin);line(c,[side*5,-15],[side*5,7],"#b78669",1.5);for(let i=0;i<3;i++)ellipse(c,side*(2+i*2),-21+i*2,3,4,skin);}else{rect(c,-11,-8,32,14,5,"#263547");rect(c,-11,3,32,3,1,"#17263b");}c.restore()}
 c.save();c.translate(...n);c.rotate(Math.atan2(-ux,uy));rect(c,-44,-10,88,len+15,18,shirt);txt(c,"Champuter",0,Math.min(65,len*.48),13,"white","bold");c.restore();
 for(let [root,el,w] of [[shL,p.le,p.lw],[shR,p.re,p.rw]]){line(c,root,el,skin,15);line(c,el,w,skin,11)}
 let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];drawHead(c,center,angle,s.effect==="laugh"?"laugh":s.effect==="hum"?"hum":s.start===3420?"rest":"",t,speaking,p.yaw||0);
