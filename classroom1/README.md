@@ -92,3 +92,6 @@ Default is `Microsoft मधुर Online (Natural) - Hindi (India)` with `hi-IN
 
 ## V0.1.35 — Resilient narration during recording
 Short sentence-aware TTS chunks, retry of the chosen voice, language-compatible fallback (local voices first), speech-start and completion timeouts, cancellation-aware recovery and visible fallback reporting. Failed voices are bypassed for the rest of a playback; Madhur remains preferred on the next playback. If all attempts fail, export stops instead of silently omitting narration. Browser online TTS and shared audio availability remain external dependencies.
+
+## V0.1.36 — Scene preview
+Select a scene in the Scenes dropdown to play that scene immediately, or press Preview selected scene to replay it. The expandable scene list is also clickable. Scene preview resets the classroom and executes only the selected scene, omitting automatic lesson branding; explicit intro/outro actions still play. Scenes depending on earlier classroom state are previewed from a fresh state. Stop before selecting another while playback is active. Full Play lesson and Record WebM still process the complete project. No changes to Yoga Studio or Yoga Nidra.
