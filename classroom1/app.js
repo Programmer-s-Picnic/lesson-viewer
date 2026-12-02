@@ -1,23 +1,68 @@
-import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice} from "./engine/player.js?v=preview36";
+import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices} from "./engine/player.js?v=voices37";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>{[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i));if(i>=0&&i<$("sceneSelect").options.length)$("sceneSelect").value=String(i);});
 let project,busy=false,recording=null;
 const key="lwc-classroom1-v1";
 function saveLocal(){try{localStorage.setItem(key,JSON.stringify(project))}catch(e){status("Autosave unavailable; save JSON manually.")}}
 function voices(){const select=$("voice"),chosen=voiceSettings(project||{}).voice,available=globalThis.speechSynthesis?.getVoices()||[],madhur=findMadhur(available);select.replaceChildren(new Option(madhur?madhur.name+" ("+madhur.lang+")":DEFAULT_VOICE+" (unavailable; Hindi fallback)",DEFAULT_VOICE),new Option("Automatic language voice",AUTO_VOICE));for(const v of available)if(v!==madhur&&v.name!==DEFAULT_VOICE)select.add(new Option(v.name+" ("+v.lang+")",v.name));if(chosen!==DEFAULT_VOICE&&chosen!==AUTO_VOICE&&![...select.options].some(o=>o.value===chosen)){const actual=available.find(v=>v.voiceURI===chosen);select.add(new Option(actual?actual.name+" ("+actual.lang+")":chosen+" (unavailable; language fallback)",chosen));}select.value=chosen;if(isMadhurDefault(chosen))$("lang").value="hi-IN";}
-function setProject(p){validate(p);project=p;player.setProject(p);const q=voiceSettings(p);voices();for(const k of ["lang","rate","pitch","volume"])$(k).value=q[k];$("sceneSelect").replaceChildren(...p.scenes.map((s,i)=>new Option((i+1)+". "+(s.title||s.type||"Scene"),String(i))));$("scenes").replaceChildren(...p.scenes.map((s,i)=>{const li=document.createElement("li"),btn=document.createElement("button");btn.type="button";btn.className="sceneLink";btn.textContent=s.title||s.type||"Scene";btn.title="Preview only this scene";btn.onclick=()=>{if(!busy){$("sceneSelect").value=String(i);previewScene(i);}};li.append(btn);return li}));$("json").value=JSON.stringify(p,null,2);saveLocal();status("Ready: "+(p.project?.title||"Classroom lesson")+(JSON.stringify(p).length>2000000?" — large illustrated project; save JSON manually for backup.":""))}
-function setBusy(value){busy=value;for(const id of ["play","testDirector","testNamashkar","testMotion","testBrand","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save","sceneSelect","previewScene"])$(id).disabled=value;$("json").readOnly=value;for(const btn of $("scenes").querySelectorAll("button"))btn.disabled=value}
-async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=preview36",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
+function setProject(p){validate(p);if(!p.voiceStudio)p.voiceStudio={mode:"auto",presets:{}};project=p;player.setProject(p);const q=voiceSettings(p);voices();for(const k of ["lang","rate","pitch","volume"])$(k).value=q[k];$("sceneSelect").replaceChildren(...p.scenes.map((s,i)=>new Option((i+1)+". "+(s.title||s.type||"Scene"),String(i))));$("scenes").replaceChildren(...p.scenes.map((s,i)=>{const li=document.createElement("li"),btn=document.createElement("button");btn.type="button";btn.className="sceneLink";btn.textContent=s.title||s.type||"Scene";btn.title="Preview only this scene";btn.onclick=()=>{if(!busy){$("sceneSelect").value=String(i);previewScene(i);}};li.append(btn);return li}));renderVoiceStudio();$("json").value=JSON.stringify(p,null,2);saveLocal();status("Ready: "+(p.project?.title||"Classroom lesson")+(JSON.stringify(p).length>2000000?" — large illustrated project; save JSON manually for backup.":""))}
+function setBusy(value){busy=value;for(const id of ["play","testDirector","testNamashkar","testMotion","testBrand","export","english","hindi","open","apply","orientation","testVoice","voice","lang","rate","pitch","volume","save","sceneSelect","previewScene"])$(id).disabled=value;$("json").readOnly=value;for(const btn of $("scenes").querySelectorAll("button"))btn.disabled=value;for(const el of $("voiceStudio").querySelectorAll("button,select,input"))el.disabled=value}
+async function demo(lang){try{const r=await fetch("samples/addition-"+lang+".json?v=voices37",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");setProject(await r.json())}catch(e){status(e.message)}}
 function syncVoice(event){if(!project)return;const chosen=$("voice").value;if(isMadhurDefault(chosen))$("lang").value="hi-IN";else if(event?.target?.id==="voice"&&chosen!==AUTO_VOICE){const available=globalThis.speechSynthesis?.getVoices()||[],v=available.find(v=>v.name===chosen||v.voiceURI===chosen);if(v&&[...$("lang").options].some(o=>o.value===v.lang))$("lang").value=v.lang;}project.speechProfile={...project.speechProfile,voice:chosen,lang:$("lang").value,rate:Number($("rate").value),pitch:Number($("pitch").value),volume:Number($("volume").value)};$("json").value=JSON.stringify(project,null,2);saveLocal()}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-$("testDirector").onclick=async()=>{try{const r=await fetch("samples/classroom21-test.json?v=preview36",{cache:"no-store"});if(!r.ok)throw Error("Diagnostic unavailable");setProject(await r.json());}catch(e){status(e.message)}};
+$("testDirector").onclick=async()=>{try{const r=await fetch("samples/classroom21-test.json?v=voices37",{cache:"no-store"});if(!r.ok)throw Error("Diagnostic unavailable");setProject(await r.json());}catch(e){status(e.message)}};
 $("english").onclick=()=>demo("en");$("hindi").onclick=()=>demo("hi");
 $("open").onchange=async e=>{try{if(e.target.files[0])setProject(JSON.parse(await e.target.files[0].text()))}catch(err){status("JSON error: "+err.message)}finally{e.target.value=""}};
 $("apply").onclick=()=>{try{setProject(JSON.parse($("json").value))}catch(e){status("JSON error: "+e.message)}};
 $("save").onclick=()=>{if(project)download(new Blob([JSON.stringify(project,null,2)],{type:"application/json"}),"classroom-lesson.json")};
 for(const k of ["voice","lang","rate","pitch","volume"])$(k).onchange=syncVoice;
-globalThis.speechSynthesis?.addEventListener("voiceschanged",voices);
-$("testVoice").onclick=async()=>{if(!project||busy)return;setBusy(true);const c=new AbortController();player.controller=c;let frame;const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);try{await player.speak($("lang").value==="hi-IN"?"लर्न विद चंपक में आपका स्वागत है।":"Welcome to Learn With Champak.",voiceSettings(project),c.signal);status("Voice test complete.")}catch(e){status(e.message)}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false)}};
+globalThis.speechSynthesis?.addEventListener("voiceschanged",()=>{voices();renderVoiceStudio()});
+const roles=[["teacher","Champuter"],["female","Anita"],["guest","Anybody / male guest"]];
+function saveStudio(){ $("json").value=JSON.stringify(project,null,2);saveLocal();renderVoiceStudio(); }
+function renderVoiceStudio(){
+ if(!project)return;
+ const cfg=studioConfig(project),available=globalThis.speechSynthesis?.getVoices()||[];
+ $("voiceMode").value=cfg.mode;$("strictVoices").checked=cfg.strict;
+ $("voiceLanguage").textContent=cfg.mode==="original"?"Original JSON voices":cfg.language==="hi"?"Hindi / Hinglish (hi-IN)":"English (India) (en-IN)";
+ $("originalVoiceSettings").hidden=cfg.mode!=="original";$("studioRoles").hidden=cfg.mode==="original";
+ if(cfg.mode==="original")return;
+ const host=$("studioRoles");host.replaceChildren();
+ for(const [role,label] of roles){
+  const q=cfg.roles[role],card=document.createElement("section");card.className="voiceCard";
+  const title=document.createElement("strong");title.textContent=label;card.append(title);
+  const select=document.createElement("select");select.setAttribute("aria-label",label+" voice");
+  const actual=findStudioVoice(available,q.voice,cfg.lang);
+  select.add(new Option(q.voice+(actual?" (available)":" (not detected)"),q.voice));
+  for(const v of available.filter(v=>v.lang.toLowerCase().split("-")[0]===cfg.lang.split("-")[0]))if(v.name!==q.voice)select.add(new Option(v.name+" · "+v.lang,v.name));
+  select.value=q.voice;select.onchange=()=>updateRole(role,"voice",select.value);card.append(select);
+  const hint=document.createElement("small");hint.className=actual?"voiceOk":"voiceWarn";
+  const choices=studioVoiceChoices(available,{voice:q.voice,lang:cfg.lang,studioRole:role,strict:cfg.strict});
+  hint.textContent=actual?"Ready: "+actual.name:choices.length?"Fallback: "+choices[0].name:"Not available — choose an installed voice";card.append(hint);
+  const fields=document.createElement("div");fields.className="fields voiceFields";
+  for(const [k,caption,min,max,step] of [["speed","Speed ×",.65,1.5,.05],["pitch","Pitch offset",-.5,.5,.05],["volume","Volume ×",0,1,.05]]){
+   const lab=document.createElement("label");lab.textContent=caption;const input=document.createElement("input");input.type="number";input.min=min;input.max=max;input.step=step;input.value=q[k];input.onchange=()=>updateRole(role,k,Number(input.value));lab.append(input);fields.append(lab);
+  }
+  card.append(fields);
+  const test=document.createElement("button");test.type="button";test.textContent="▶ Test "+label;test.onclick=()=>testStudio(role);card.append(test);host.append(card);
+ }
+ for(const el of host.querySelectorAll("button,select,input"))el.disabled=busy;
+}
+function updateRole(role,k,value){if(!project||busy)return;const cfg=studioConfig(project),s=project.voiceStudio;s.presets??={};s.presets[cfg.language]??={};s.presets[cfg.language][role]={...cfg.roles[role],[k]:value};saveStudio();}
+$("voiceMode").onchange=()=>{if(!project||busy)return;project.voiceStudio.mode=$("voiceMode").value;saveStudio()};
+$("strictVoices").onchange=()=>{if(!project||busy)return;project.voiceStudio.strict=$("strictVoices").checked;saveStudio()};
+$("refreshVoices").onclick=()=>{voices();renderVoiceStudio();status("Voice list refreshed.")};
+$("resetVoices").onclick=()=>{if(!project||busy)return;const cfg=studioConfig(project);if(project.voiceStudio.presets)delete project.voiceStudio.presets[cfg.language];saveStudio();status("Current language voice defaults restored.")};
+async function testStudio(role){
+ if(!project||busy)return;setBusy(true);const cfg=studioConfig(project),c=new AbortController();player.controller=c;player.speechFallbacks.clear();player.failedSpeechVoices.clear();let frame;
+ const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);
+ const speaker=role==="teacher"?"Champuter":role==="female"?"Anita":"Anybody";
+ const line=cfg.language==="hi"?(role==="female"?"नमस्कार! मैं अनीता हूँ। चलिए, आज कुछ नया सीखते हैं।":role==="guest"?"नमस्कार! मेरे पास एक सवाल है।":"नमस्कार! लर्न विद चंपक में आपका स्वागत है।"):(role==="female"?"Hello! I am Anita. Let's discover something new today.":role==="guest"?"Hello! I have a question for you.":"Welcome to Learn With Champak. Understand the problem, then write the code.");
+ try{await player.speak(line,voiceSettings(project,{}, {speaker}),c.signal);status("Voice test complete."+(player.speechFallbacks.size?" Fallback: "+[...player.speechFallbacks].join(", "):""))}
+ catch(e){status("Voice test: "+e.message)}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false);}
+}
+$("testBoth").onclick=async()=>{if(!project||busy||studioConfig(project).mode==="original")return;await testStudio("teacher");if(!busy)await testStudio("female");};
+
+$("testVoice").onclick=async()=>{if(!project||busy)return;setBusy(true);const c=new AbortController();player.controller=c;player.failedSpeechVoices.clear();player.speechFallbacks.clear();let frame;const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);try{await player.speak($("lang").value==="hi-IN"?"लर्न विद चंपक में आपका स्वागत है।":"Welcome to Learn With Champak.",voiceSettings(project),c.signal);status("Voice test complete.")}catch(e){status(e.message)}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false)}};
 $("testNamashkar").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,branding:{enabled:false},scenes:[{title:"Namashkar test",actions:[{action:"camera",target:"wide"},{action:"walk",target:"center",duration:.4},{action:"namashkar",duration:5}]}]});await player.play();status("Namashkar test complete.")}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};
 $("testMotion").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,branding:{enabled:false},scenes:[{title:"Walking and turning test",actions:[{action:"camera",target:"wide"},{action:"enter",target:"center",duration:3},{action:"walk",target:"whiteboard",duration:1},{action:"wait",duration:.6},{action:"turn",target:"camera"},{action:"walk",target:"computer",duration:2.5},{action:"wait",duration:.6},{action:"walk",target:"screen",duration:1.5},{action:"turn",target:"back"},{action:"turn",target:"camera"},{action:"walk",target:"center",duration:1},{action:"namashkar",duration:4}]}]});await player.play();status("Motion test complete.")}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};
 $("testBrand").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,branding:{...project.branding,enabled:false},scenes:[{title:"Brand preview",actions:[{action:"intro"},{action:"outro"}]}]});await player.play();}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};

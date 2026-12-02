@@ -1,9 +1,9 @@
-import {validateAlgorithmStep} from "./algorithm.js?v=preview36";
-import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=preview36";
-import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=preview36";
-import {visemes} from "./lipsync.js?v=preview36";
-import {travel} from "./rig.js?v=preview36";
-import {fresh,zones,cameraRect,draw} from "./renderer.js?v=preview36";
+import {validateAlgorithmStep} from "./algorithm.js?v=voices37";
+import {lettering,chunks,writingX,writingGrip,writingReach,writingStation,writingBatches} from "./handwriting.js?v=voices37";
+import {locate,strokePaths,partialPath,gestureFor,shot,teachingPosition,contentShot,directScene} from "./director.js?v=voices37";
+import {visemes} from "./lipsync.js?v=voices37";
+import {travel} from "./rig.js?v=voices37";
+import {fresh,zones,cameraRect,draw} from "./renderer.js?v=voices37";
 export const actions=new Set(["camera","enter","walk","speak","write","underline","erase","type","click","run","point","gesture","face","wait","showText","namashkar","turn","showMaterial","clearMaterial","drawDiagram","highlight","intro","outro","algorithmStep"]);
 export function validate(p){
  if(!p||p.format!=="lwc-classroom-project"||p.version!==1||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Expected classroom project version 1 with scenes.");
@@ -32,6 +32,58 @@ export function resolveVoice(voices,requested,lang){
  return voices.find(v=>norm(v.lang)===locale)||voices.find(v=>norm(v.lang).split("-")[0]===locale.split("-")[0])||null;
 }
 
+
+export const STUDIO_PRESETS={
+ hi:{lang:"hi-IN",teacher:"Microsoft मधुर Online (Natural) - Hindi (India)",female:"Microsoft स्वरा Online (Natural) - Hindi (India)",guest:"Microsoft Hemant"},
+ en:{lang:"en-IN",teacher:"Microsoft Ravi",female:"Microsoft Neerja Online (Natural) - English (India)",guest:"Microsoft Prabhat Online (Natural) - English (India)"}
+};
+const studioRoles=["teacher","female","guest"];
+const voiceAliases=[
+ [/madhur|मधुर/i,"hi-IN"],[/swara|स्वरा/i,"hi-IN"],[/hemant|हेमंत/i,"hi-IN"],[/kalpana|कल्पना/i,"hi-IN"],
+ [/ravi|रवि/i,"en-IN"],[/neerja|नीरजा/i,"en-IN"],[/heera|हीरा/i,"en-IN"],[/prabhat|प्रभात/i,"en-IN"]
+];
+function aliasFor(v){return voiceAliases.find(([re])=>re.test(String(v||"")));}
+export function findStudioVoice(voices,requested,lang){
+ if(!requested||requested===AUTO_VOICE)return null;
+ const n=norm(requested),locale=norm(lang),matchesLocale=v=>norm(v.lang).split("-")[0]===locale.split("-")[0];
+ const exact=voices.find(v=>matchesLocale(v)&&(norm(v.name)===n||norm(v.voiceURI)===n));if(exact)return exact;
+ const alias=aliasFor(requested);if(!alias)return null;
+ const hits=voices.filter(v=>matchesLocale(v)&&/microsoft/i.test(v.name)&&alias[0].test(v.name));
+ return hits.sort((a,b)=>Number(/natural/i.test(b.name))-Number(/natural/i.test(a.name))||Number(norm(b.lang)===locale)-Number(norm(a.lang)===locale))[0]||null;
+}
+export function lessonVoiceLanguage(p){
+ const declared=norm(p.project?.language||p.language||"");
+ if(/hinglish|hindi|^hi(?:-|$)|हिंदी|हिन्दी/.test(declared))return "hi";
+ if(/english|^en(?:-|$)/.test(declared))return "en";
+ let hindi=0,latin=0;
+ function scan(a){if(a.parallel)a.parallel.forEach(scan);if(a.action==="speak")for(const seg of a.segments||[a]){const t=String(seg.text||"");hindi+=(t.match(/[\u0900-\u097f]/g)||[]).length;latin+=(t.match(/[a-z]/gi)||[]).length;}}
+ for(const scene of p.scenes||[])for(const a of scene.actions||[])scan(a);
+ if(hindi>0)return "hi";if(latin>0)return "en";return /^en/i.test(p.speechProfile?.lang||"")?"en":"hi";
+}
+export function studioConfig(p){
+ const s=p.voiceStudio||{},mode=["auto","hi","en","original"].includes(s.mode)?s.mode:"auto";
+ const language=mode==="hi"||mode==="en"?mode:lessonVoiceLanguage(p);
+ const prefs=s.presets?.[language]||{},preset=STUDIO_PRESETS[language],roles={};
+ for(const role of studioRoles){const q=prefs[role]||{};roles[role]={voice:q.voice||preset[role],speed:clamp(q.speed,1,.65,1.5),pitch:clamp(q.pitch,0,-.5,.5),volume:clamp(q.volume,1,0,1)};}
+ return {mode,language,lang:preset.lang,roles,strict:s.strict===true};
+}
+export function studioRole(scene={},action={},segment={},merged={}){
+ const who=norm(segment.speaker||segment.character||action.speaker||action.character||scene.speaker||segment.voiceProfile||action.voiceProfile||"");
+ if(/anita|अनीता|अनिता|female|swara|स्वरा|neerja|heera/.test(who))return "female";
+ if(/anybody|guest|ravi|अतिथि/.test(who))return "guest";
+ if(/champuter|teacher|narrator|instructor/.test(who))return "teacher";
+ if(/swara|स्वरा|neerja|heera|kalpana/i.test(merged.voice||""))return "female";
+ if(/ravi|hemant|prabhat/i.test(merged.voice||""))return "guest";
+ return "teacher";
+}
+export function studioVoiceChoices(voices,settings){
+ const role=settings.studioRole||"teacher",lang=settings.lang;
+ const chosen=findStudioVoice(voices,settings.voice,lang);
+ const aliases=/^hi/i.test(lang)?{teacher:["Microsoft Madhur","Microsoft Hemant"],female:["Microsoft Swara","Microsoft Kalpana"],guest:["Microsoft Hemant","Microsoft Madhur"]}:{teacher:["Microsoft Ravi","Microsoft Prabhat"],female:["Microsoft Neerja","Microsoft Heera"],guest:["Microsoft Prabhat","Microsoft Ravi"]};
+ const alternatives=settings.strict?[]:aliases[role].map(v=>findStudioVoice(voices,v,lang)).filter(Boolean);
+ return [...new Set([chosen,...alternatives].filter(Boolean))];
+}
+
 // Limit long network TTS requests without changing their words.
 export function speechChunks(value,max=180){
  const words=String(value).trim().split(/\s+/u).filter(Boolean),out=[];let line="";
@@ -50,6 +102,11 @@ export function speechDelay(ms,signal){return new Promise((resolve,reject)=>{if(
 const defaults={voice:DEFAULT_VOICE,lang:"hi-IN",rate:.95,pitch:1,volume:1,lead:.3,hold:.5};
 export function voiceSettings(p,scene={},action={},segment={}){
  const merged={...defaults,...p.speechProfile,...(p.voiceProfiles?.[scene.voiceProfile]||{}),...(scene.speechOverride===false?{}:scene.speechProfile||{}),...(p.voiceProfiles?.[action.voiceProfile]||{}),...action,...(p.voiceProfiles?.[segment.voiceProfile]||{}),...segment};
+ const cfg=p.voiceStudio?studioConfig(p):null;
+ if(cfg&&cfg.mode!=="original"){
+  const role=studioRole(scene,action,segment,merged),q=cfg.roles[role];
+  return {...merged,voice:q.voice,lang:cfg.lang,studioRole:role,strict:cfg.strict,rate:clamp(clamp(merged.rate,.95,.6,1.5)*q.speed,.95,.6,1.5),pitch:clamp(clamp(merged.pitch,1,0,2)+q.pitch,1,0,2),volume:clamp(clamp(merged.volume,1,0,1)*q.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
+ }
  const preferred=isMadhurDefault(merged.voice);
  return {...merged,voice:preferred?DEFAULT_VOICE:merged.voice,lang:preferred?"hi-IN":merged.lang,rate:clamp(merged.rate,.95,.6,1.5),pitch:clamp(merged.pitch,1,0,2),volume:clamp(merged.volume,1,0,1),lead:clamp(merged.lead,.3,0,10),hold:clamp(merged.hold,.5,0,10)};
 }
@@ -65,12 +122,16 @@ export class Player{
  async speak(text,settings,signal){
  this.check(signal);if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)throw Error("Speech synthesis is unavailable in this browser");const synth=globalThis.speechSynthesis;
  let voices=synth.getVoices();if(!voices.length){await speechDelay(300,signal);voices=synth.getVoices();}
- const preferred=resolveVoice(voices,settings.voice,settings.lang),key=v=>v?.voiceURI||v?.name||"__browser_default__";
+ const studioChoices=settings.studioRole?studioVoiceChoices(voices,settings):null;
+ const preferred=studioChoices?studioChoices[0]||null:resolveVoice(voices,settings.voice,settings.lang),key=v=>v?.voiceURI||v?.name||"__browser_default__";
+ if(settings.studioRole&&!preferred)throw Error("Voice not available: "+settings.voice+". Select an installed "+settings.lang+" voice in Voice Studio, then test again.");
+ if(settings.studioRole&&!findStudioVoice(voices,settings.voice,settings.lang)){this.speechFallbacks.add(preferred.name);this.onStatus("Requested voice unavailable — using "+preferred.name+".");}
+ const choices=()=>studioChoices?studioChoices.flatMap(v=>[v,v]):speechCandidates(voices,settings,preferred);
  const locale=preferred?.lang||settings.lang||"hi-IN";
  for(const chunk of speechChunks(text)){
   let remaining=chunk,lastError=null,success=false;
-  let candidates=speechCandidates(voices,settings,preferred).filter(v=>!this.failedSpeechVoices.has(key(v)));
-  if(!candidates.length)candidates=speechCandidates(voices,settings,preferred);
+  let candidates=choices().filter(v=>!this.failedSpeechVoices.has(key(v)));
+  if(!candidates.length)candidates=choices();
   for(let attempt=0;attempt<candidates.length;attempt++){
    this.check(signal);const voice=candidates[attempt];
    try{await this.speakOnce(remaining,{...settings,lang:locale},voice,signal);success=true;
