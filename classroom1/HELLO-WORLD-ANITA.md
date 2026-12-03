@@ -1,0 +1,5 @@
+# Hello World / Anita preview
+
+Opt-in: classroom.anita=true. Tag movement and speech with actor or speaker ("anita" or "champuter"). Actions are sequential; do not run conflicting actor actions in parallel. The inactive character retains a resting pose; lip animation follows the active speaker. Anita uses the existing articulated rig with a lavender shirt, braids, purple headphones, jeans and sneakers. The approved illustration is a visual reference; this is a simplified canvas rendition, not a traced image.
+
+Open samples/hello-world-english.json or samples/hello-world-hinglish.json in Classroom Studio. The reel is a shorter promotional lesson, not a finished video. Voice Studio selects Ravi/Neerja or Madhur/Swara where available. The current engine simulates execution with provided expected output and error messages. VS Code and the online editor are explained with illustrated text/code panels, not real recordings. The lesson has 32 scenes; timing depends on browser TTS and choreography. Export is currently the existing 1280×720 WebM, not the proposed 1920×1080. Browser visual/playback verification is still required. Main branch is unchanged.
