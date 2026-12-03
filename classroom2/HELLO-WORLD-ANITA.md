@@ -6,3 +6,6 @@ Open samples/hello-world-english.json or samples/hello-world-hinglish.json in Cl
 
 ## Visual-first revision
 Each Hello World scene opens with an embedded original SVG illustration, designed for the video screen. The engine now accepts SVG data images via an Image element (not inserted as DOM). All lesson assets are contained in the JSON. UI illustrations are explicitly labelled schematics, not verified screenshots. Code demonstrations remain simulated; existing dialogue is preserved. Reload a lesson using its dedicated button to obtain the revised JSON.
+
+## Living classroom V0.1.41
+The two named characters and voices remain Champuter and Anita only. Living motion is opt-in via classroom.livingMotion: true; body sway, head tilt/nod, gaze, blinking and continuing arm gestures are render-time effects. The listener's mouth stays closed. Visual introductions are spoken by Champuter rather than silent holds. Optional classroom.ambientSound enables generated non-verbal Web Audio cues (bike start approximation, road, keyboard, click, success/error); no external audio files, extra voices or musical tracks. Audio needs browser permission/user activation and tab/system audio sharing for recording. No real motorcycle recording or live screen capture is claimed.
