@@ -58,3 +58,61 @@ export function downElbow(root,target,upper=62,lower=60){
  const score=q=>q.joint.y-0.6*Math.abs(q.joint.x-root.x)-2*Math.max(0,root.y-q.joint.y);
  return score(a)>=score(b)?a:b;
 }
+
+// Living classroom lower body. Coordinates are unscaled classroom units.
+// Each horizontal walk is planned from its real start/end positions.
+// A stance foot is never moved while the other foot is swinging.
+const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smoothStep=t=>{t=limit(t,0,1);return t*t*(3-2*t);};
+export function standingSpread(anita=false,profile=0){return (anita?17:21)*(1-.42*limit(profile,0,1));}
+export function stanceMotion(time,anita=false,active=false){
+ const phase=(time||0)+(anita?1.75:0),weight=Math.sin(phase*(anita?.86:.70));
+ const settle=.5+.5*Math.cos(phase*1.1);
+ return {shift:weight*(anita?4.0:3.3),drop:1.6+settle*1.5+(active?.65*Math.pow(Math.sin(phase*2.1),2):0),weight};
+}
+export function plantedStep(from,to,progress,side,spread=20){
+ const distance=Math.abs(to-from),dir=to>=from?1:-1,t=limit(progress,0,1);
+ if(distance<.001)return {x:to+side*spread,lift:0,pitch:0,planted:true};
+ // Use an even step count so both feet reach the final standing stance.
+ const count=Math.max(2,2*Math.ceil(distance/62)),step=distance/count;
+ const firstSide=dir===1?1:-1;
+ let x=from+side*spread,lift=0,pitch=0,planted=true;
+ for(let j=0;j<count;j++){
+  if((j%2===0?firstSide:-firstSide)!==side)continue;
+  const endCenter=j>=count-2?to:from+dir*step*(j+1.35);
+  const landing=endCenter+side*spread;
+  const start=j/count,end=(j+1)/count;
+  if(t>=end){x=landing;continue;}
+  if(t<=start)break;
+  const u=(t-start)/(end-start),ease=smoothStep(u);
+  x+=(landing-x)*ease;
+  // Zero velocity at contact, with a modest toe-clearance arc.
+  lift=Math.min(13,Math.max(3,step*.46))*Math.pow(Math.sin(Math.PI*u),1.45);
+  pitch=.13*Math.sin(2*Math.PI*u)*dir;planted=false;break;
+ }
+ return {x,lift,pitch,planted};
+}
+export function livingLeg({anchorX,bodyX,hipY,side,profile=0,anita=false,time=0,walking=false,walkPlan=null,weight=0,direction=1,shift=0}){
+ const spread=standingSpread(anita,profile),rootSpread=(anita?15:19)*(1-.40*profile);
+ const root={x:bodyX+side*rootSpread,y:hipY+12};
+ let target={x:anchorX+side*spread,y:644},pitch=0,lift=0,planted=true;
+ if(walking&&walkPlan){
+  const q=plantedStep(walkPlan.from,walkPlan.to,walkPlan.progress,side,spread);
+  target={x:q.x,y:644-q.lift};pitch=q.pitch;lift=q.lift;planted=q.planted;
+ }else if(walking){
+  // Small depth-only steps at the board, without a horizontal stride.
+  const phase=((time*1.8+(side===1?.5:0))%1+1)%1;
+  lift=Math.max(0,Math.sin(phase*Math.PI*2))*5*weight;target.y-=lift;planted=lift<.01;
+ }
+ // A frontal cartoon knee flex projects mainly in depth, not outwards.
+ // Keep the ankle fixed: projected segment lengths may shorten slightly.
+ const dx=target.x-root.x,dy=target.y-root.y,d=Math.max(1,Math.hypot(dx,dy));
+ const mid={x:root.x+dx*.51,y:root.y+dy*.51};
+ const support=1-limit(Math.abs(shift+side*3)/9,0,1);
+ const soft=1.5+(anita?1.6:1.1)*(1-support);
+ const flex=walking?limit((96-d)*.31,2,10):soft;
+ const bend=walking?direction:side;
+ const amount=profile>.35?flex*profile:flex*.48;
+ const knee={x:mid.x+bend*amount,y:mid.y-(walking?Math.min(2,lift*.12):0)};
+ return {root,knee,ankle:target,lift,pitch,planted,ground:644,side};
+}

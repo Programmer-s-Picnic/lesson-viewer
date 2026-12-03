@@ -9,3 +9,6 @@ Each Hello World scene opens with an embedded original SVG illustration, designe
 
 ## Living classroom V0.1.41
 The two named characters and voices remain Champuter and Anita only. Living motion is opt-in via classroom.livingMotion: true; body sway, head tilt/nod, gaze, blinking and continuing arm gestures are render-time effects. The listener's mouth stays closed. Visual introductions are spoken by Champuter rather than silent holds. Optional classroom.ambientSound enables generated non-verbal Web Audio cues (bike start approximation, road, keyboard, click, success/error); no external audio files, extra voices or musical tracks. Audio needs browser permission/user activation and tab/system audio sharing for recording. No real motorcycle recording or live screen capture is claimed.
+
+## Natural movement V0.1.42
+Living-motion lessons use a narrower asymmetric stance, a pelvis-only weight shift and fixed ground contacts. Horizontal walking is planned from start to finish, alternating stance and swing feet, returning both feet to their resting positions. Anita's jeans and Champuter's shorts use continuous tapered leg silhouettes. Use Test movement for a two-character diagnostic; browser visual review is still needed. Existing Hello World JSONs already enable livingMotion; no lesson content changes required.
