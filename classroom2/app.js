@@ -1,4 +1,4 @@
-import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices} from "./engine/player.js?v=feet42b";
+import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices,studioRole} from "./engine/player.js?v=voice43";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>{[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i));if(i>=0&&i<$("sceneSelect").options.length)$("sceneSelect").value=String(i);});
 let project,busy=false,recording=null;
@@ -21,6 +21,7 @@ $("save").onclick=()=>{if(project)download(new Blob([JSON.stringify(project,null
 for(const k of ["voice","lang","rate","pitch","volume"])$(k).onchange=syncVoice;
 globalThis.speechSynthesis?.addEventListener("voiceschanged",()=>{voices();renderVoiceStudio()});
 const roles=[["teacher","Champuter"],["female","Anita"],["guest","Anybody / male guest"]];
+function lessonUsesGuest(p){const visit=(a,s)=>{if(!a)return false;if(a.parallel?.some(x=>visit(x,s)))return true;if(a.narration&&visit(a.narration,s))return true;if(a.action!=="speak")return false;return (a.segments||[a]).some(seg=>studioRole(s,a,seg,{...p.speechProfile,...p.voiceProfiles?.[s.voiceProfile],...p.voiceProfiles?.[a.voiceProfile],...p.voiceProfiles?.[seg.voiceProfile],...a,...seg})==="guest");};return (p.scenes||[]).some(s=>s.actions?.some(a=>visit(a,s)));}
 function saveStudio(){ storeVoicePreferences();$("json").value=JSON.stringify(project,null,2);saveLocal();renderVoiceStudio(); }
 function renderVoiceStudio(){
  if(!project)return;
@@ -30,17 +31,18 @@ function renderVoiceStudio(){
  $("originalVoiceSettings").hidden=cfg.mode!=="original";$("studioRoles").hidden=cfg.mode==="original";$("testBoth").hidden=cfg.mode==="original";$("resetVoices").hidden=cfg.mode==="original";$("strictVoices").parentElement.hidden=cfg.mode==="original";
  if(cfg.mode==="original")return;
  const host=$("studioRoles");host.replaceChildren();
- for(const [role,label] of roles){
+ for(const [role,label] of roles.filter(([role])=>role!=="guest"||lessonUsesGuest(project))){
   const q=cfg.roles[role],card=document.createElement("section");card.className="voiceCard";
   const title=document.createElement("strong");title.textContent=label;card.append(title);
   const select=document.createElement("select");select.setAttribute("aria-label",label+" voice");
   const actual=findStudioVoice(available,q.voice,cfg.lang);
-  select.add(new Option(q.voice+(actual?" (available)":" (not detected)"),q.voice));
+  select.add(new Option("Automatic — recommended available voice",AUTO_VOICE));
+  if(q.voice!==AUTO_VOICE)select.add(new Option(q.voice+(actual?" (available)":" (not detected)"),q.voice));
   for(const v of available.filter(v=>v.lang.toLowerCase().split("-")[0]===cfg.lang.split("-")[0]))if(v.name!==q.voice)select.add(new Option(v.name+" · "+v.lang,v.name));
   select.value=q.voice;select.onchange=()=>updateRole(role,"voice",select.value);card.append(select);
   const hint=document.createElement("small");hint.className=actual?"voiceOk":"voiceWarn";
   const choices=studioVoiceChoices(available,{voice:q.voice,lang:cfg.lang,studioRole:role,strict:cfg.strict});
-  hint.textContent=actual?"Ready: "+actual.name:choices.length?"Fallback: "+choices[0].name:"Not available — choose an installed voice";card.append(hint);
+  hint.textContent=actual?"Ready: "+actual.name:choices.length?(q.voice===AUTO_VOICE?"Automatic: ":"Fallback: ")+choices[0].name:"Not available — choose an installed voice";if(choices.length&&q.voice===AUTO_VOICE)hint.className="voiceOk";card.append(hint);
   const fields=document.createElement("div");fields.className="fields voiceFields";
   for(const [k,caption,min,max,step] of [["speed","Speed ×",.65,1.5,.05],["pitch","Pitch offset",-.5,.5,.05],["volume","Volume ×",0,1,.05]]){
    const lab=document.createElement("label");lab.textContent=caption;const input=document.createElement("input");input.type="number";input.min=min;input.max=max;input.step=step;input.value=q[k];input.onchange=()=>updateRole(role,k,Number(input.value));lab.append(input);fields.append(lab);
@@ -59,13 +61,13 @@ async function testStudio(role){
  if(!project||busy)return;setBusy(true);const cfg=studioConfig(project),c=new AbortController();player.controller=c;player.speechFallbacks.clear();player.failedSpeechVoices.clear();let frame;
  const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);
  const speaker=role==="teacher"?"Champuter":role==="female"?"Anita":"Anybody";
- const line=cfg.language==="hi"?(role==="female"?"नमस्कार! मैं अनीता हूँ। चलिए, आज कुछ नया सीखते हैं।":role==="guest"?"नमस्कार! मेरे पास एक सवाल है।":"नमस्कार! लर्न विद चंपक में आपका स्वागत है।"):(role==="female"?"Hello! I am Anita. Let's discover something new today.":role==="guest"?"Hello! I have a question for you.":"Welcome to Learn With Champak. Understand the problem, then write the code.");
- try{await player.speak(line,voiceSettings(project,{}, {speaker}),c.signal);status("Voice test complete."+(player.speechFallbacks.size?" Fallback: "+[...player.speechFallbacks].join(", "):""));return true}
+ const line=(cfg.language==="hi"?(role==="female"?"नमस्कार! मैं अनीता हूँ। चलिए, आज कुछ नया सीखते हैं।":role==="guest"?"नमस्कार! मेरे पास एक सवाल है।":"नमस्कार! लर्न विद चंपक में आपका स्वागत है।"):(role==="female"?"Hello! I am Anita. Let's discover something new today.":role==="guest"?"Hello! I have a question for you.":"Welcome to Learn With Champak. Understand the problem, then write the code."))+(cfg.language==="hi"?" आज हम VS Code में Python चलाएँगे।":" Today we will run Python in VS Code.");
+ try{player.selectActor?.(speaker);await player.speak(line,voiceSettings(project,{}, {speaker}),c.signal);status("Voice test complete."+(player.speechFallbacks.size?" Fallback: "+[...player.speechFallbacks].join(", "):""));return true}
  catch(e){status(c.signal.aborted?"Voice test stopped.":"Voice test: "+e.message);return false}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false);}
 }
 $("testBoth").onclick=async()=>{if(!project||busy||studioConfig(project).mode==="original")return;if(await testStudio("teacher"))await testStudio("female");};
 
-$("testVoice").onclick=async()=>{if(!project||busy)return;setBusy(true);const c=new AbortController();player.controller=c;player.failedSpeechVoices.clear();player.speechFallbacks.clear();let frame;const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);try{await player.speak($("lang").value==="hi-IN"?"लर्न विद चंपक में आपका स्वागत है।":"Welcome to Learn With Champak.",voiceSettings(project),c.signal);status("Voice test complete.")}catch(e){status(e.message)}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false)}};
+$("testVoice").onclick=async()=>{if(!project||busy)return;setBusy(true);const c=new AbortController();player.controller=c;player.failedSpeechVoices.clear();player.speechFallbacks.clear();let frame;const tick=()=>{if(!c.signal.aborted&&player.controller===c){player.render();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);try{await player.speak($("lang").value==="hi-IN"?"लर्न विद चंपक में आपका स्वागत है। आज हम VS Code में Python चलाएँगे।":"Welcome to Learn With Champak. Today we will run Python in VS Code.",voiceSettings(project),c.signal);status("Voice test complete.")}catch(e){status(e.message)}finally{cancelAnimationFrame(frame);if(player.controller===c)player.controller=null;player.render();setBusy(false)}};
 $("testNamashkar").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,branding:{enabled:false},scenes:[{title:"Namashkar test",actions:[{action:"camera",target:"wide"},{action:"walk",target:"center",duration:.4},{action:"namashkar",duration:5}]}]});await player.play();status("Namashkar test complete.")}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};
 $("testMotion").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{const actions=[{action:"camera",target:"wide"},{action:"wait",duration:4},{action:"walk",actor:"champuter",target:"whiteboard",duration:2},{action:"turn",actor:"champuter",target:"camera"},{action:"wait",duration:2},{action:"walk",actor:"anita",target:"computer",duration:2.5},{action:"turn",actor:"anita",target:"camera"},{action:"wait",duration:3},{action:"walk",actor:"anita",target:"screen",duration:2},{action:"turn",actor:"anita",target:"camera"},{action:"walk",actor:"champuter",target:"center",duration:2},{action:"wait",duration:4}];player.setProject({...project,classroom:{...project.classroom,anita:true,livingMotion:true},branding:{enabled:false},director:{enabled:false},scenes:[{title:"Two-character stance and walking diagnostic",actions}]});await player.play();status("Two-character movement test complete.")}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};
 $("testBrand").onclick=async()=>{if(!project||busy)return;setBusy(true);const original=player.project;try{player.setProject({...project,branding:{...project.branding,enabled:false},scenes:[{title:"Brand preview",actions:[{action:"intro"},{action:"outro"}]}]});await player.play();}catch(e){status(e.message)}finally{player.setProject(original);setBusy(false)}};

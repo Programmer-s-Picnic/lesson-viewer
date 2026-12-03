@@ -34,8 +34,8 @@ export function resolveVoice(voices,requested,lang){
 
 
 export const STUDIO_PRESETS={
- hi:{lang:"hi-IN",teacher:"Microsoft मधुर Online (Natural) - Hindi (India)",female:"Microsoft स्वरा Online (Natural) - Hindi (India)",guest:"Microsoft Hemant"},
- en:{lang:"en-IN",teacher:"Microsoft Ravi",female:"Microsoft Neerja Online (Natural) - English (India)",guest:"Microsoft Prabhat Online (Natural) - English (India)"}
+ hi:{lang:"hi-IN",teacher:"Microsoft मधुर Online (Natural) - Hindi (India)",female:"Microsoft स्वरा Online (Natural) - Hindi (India)",guest:AUTO_VOICE},
+ en:{lang:"en-IN",teacher:"Microsoft Ravi",female:"Microsoft Neerja Online (Natural) - English (India)",guest:AUTO_VOICE}
 };
 const studioRoles=["teacher","female","guest"];
 const voiceAliases=[
@@ -70,19 +70,29 @@ export function studioConfig(p){
 export function studioRole(scene={},action={},segment={},merged={}){
  const who=norm(segment.speaker||segment.character||action.speaker||action.character||scene.speaker||segment.voiceProfile||action.voiceProfile||"");
  if(/anita|अनीता|अनिता|female|swara|स्वरा|neerja|heera/.test(who))return "female";
- if(/anybody|guest|ravi|अतिथि/.test(who))return "guest";
+ if(/anybody|guest|अतिथि/.test(who))return "guest";
  if(/champuter|teacher|narrator|instructor/.test(who))return "teacher";
  if(/swara|स्वरा|neerja|heera|kalpana/i.test(merged.voice||""))return "female";
- if(/ravi|hemant|prabhat/i.test(merged.voice||""))return "guest";
+ if(/hemant|prabhat/i.test(merged.voice||""))return "guest";
  return "teacher";
 }
 export function studioVoiceChoices(voices,settings){
  const role=settings.studioRole||"teacher",lang=settings.lang;
  const chosen=findStudioVoice(voices,settings.voice,lang);
  const aliases=/^hi/i.test(lang)?{teacher:["Microsoft Madhur","Microsoft Hemant"],female:["Microsoft Swara","Microsoft Kalpana"],guest:["Microsoft Hemant","Microsoft Madhur"]}:{teacher:["Microsoft Ravi","Microsoft Prabhat"],female:["Microsoft Neerja","Microsoft Heera"],guest:["Microsoft Prabhat","Microsoft Ravi"]};
- const alternatives=settings.strict?[]:aliases[role].map(v=>findStudioVoice(voices,v,lang)).filter(Boolean);
+ const automatic=settings.voice===AUTO_VOICE;
+ const alternatives=settings.strict&&!automatic?[]:(aliases[role]||aliases.teacher).map(v=>findStudioVoice(voices,v,lang)).filter(Boolean);
  return [...new Set([chosen,...alternatives].filter(Boolean))];
 }
+
+
+// TTS vendors sometimes interpret VS as "versus", even when spaced.
+// Feed unambiguous phonetic words to the synthesizer, never alter source code.
+const vsCodePattern=()=>/\b(?:v[\s.\u00a0]*s[\s.\u00a0]*code|versus\s+code|vee[\s,.-]+ess[\s,.-]+code)\b|(?:वी|वि)\s*[,.\-]?\s*एस\s*[,.\-]?\s*कोड|(?:वर्सस|वरसेस|वर्सेस)\s+कोड/giu;
+export function spokenPronunciation(text,lang="en-IN"){
+ return String(text).replace(vsCodePattern(),/^hi(?:-|$)/i.test(lang)?"वी, एस, कोड":"vee ess code");
+}
+export function captionPronunciation(text){return String(text).replace(vsCodePattern(),"VS Code");}
 
 // Limit long network TTS requests without changing their words.
 export function speechChunks(value,max=180){
@@ -135,10 +145,10 @@ export class Player{
  const studioChoices=settings.studioRole?studioVoiceChoices(voices,settings):null;
  const preferred=studioChoices?studioChoices[0]||null:resolveVoice(voices,settings.voice,settings.lang),key=v=>v?.voiceURI||v?.name||"__browser_default__";
  if(settings.studioRole&&!preferred)throw Error("Voice not available: "+settings.voice+". Select an installed "+settings.lang+" voice in Voice Studio, then test again.");
- if(settings.studioRole&&!findStudioVoice(voices,settings.voice,settings.lang)){this.speechFallbacks.add(preferred.name);this.onStatus("Requested voice unavailable — using "+preferred.name+".");}
+ if(settings.studioRole&&settings.voice!==AUTO_VOICE&&!findStudioVoice(voices,settings.voice,settings.lang)){this.speechFallbacks.add(preferred.name);this.onStatus("Requested voice unavailable — using "+preferred.name+".");}
  const choices=()=>studioChoices?studioChoices.flatMap(v=>[v,v]):speechCandidates(voices,settings,preferred);
  const locale=preferred?.lang||settings.lang||"hi-IN";
- for(const chunk of speechChunks(text)){
+ for(const chunk of speechChunks(spokenPronunciation(text,locale))){
   let remaining=chunk,lastError=null,success=false;
   let candidates=choices().filter(v=>!this.failedSpeechVoices.has(key(v)));
   if(!candidates.length)candidates=choices();
@@ -160,7 +170,7 @@ export class Player{
   if(!success)throw Error("Narration failed after retries ("+(lastError?.speechCode||lastError?.message||"unknown")+"). Test voice & lip sync, check internet, or select another "+locale+" voice. No silent lesson saved.");
  }
  }
- async speakOnce(text,settings,voice,signal){this.check(signal);const synth=globalThis.speechSynthesis,u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=text;const token=++this.speechToken;
+ async speakOnce(text,settings,voice,signal){this.check(signal);const synth=globalThis.speechSynthesis,u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||settings.lang;u.rate=settings.rate;u.pitch=settings.pitch;u.volume=settings.volume;this.state.caption=captionPronunciation(text);const token=++this.speechToken;
  await new Promise((resolve,reject)=>{let timer,startTimer,settled=false,lastIndex=0;const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);clearTimeout(startTimer);signal.removeEventListener("abort",abort);if(this.speechToken===token){this.state.speaking=false;this.state.speechClock=null;this.state.caption=""}error?reject(error):resolve()};const fail=code=>{const error=Error("Speech error: "+code);error.speechCode=code;error.charIndex=lastIndex;finish(error)};const abort=()=>{finish(new DOMException("Stopped","AbortError"));synth.cancel()};signal.addEventListener("abort",abort,{once:true});
  u.onstart=()=>{clearTimeout(startTimer);if(this.speechToken===token){this.state.speaking=true;this.state.speechClock={at:performance.now(),text,rate:settings.rate,tokens:visemes(text)}}};
  u.onboundary=e=>{if(Number.isInteger(e.charIndex)){lastIndex=Math.max(lastIndex,e.charIndex);if(this.speechToken===token){const tail=text.slice(e.charIndex);this.state.speechClock={at:performance.now(),text:tail,rate:settings.rate,tokens:visemes(tail)}}}};
