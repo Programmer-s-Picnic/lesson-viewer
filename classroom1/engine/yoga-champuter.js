@@ -641,7 +641,7 @@ function raiseLeg(c,m,far=false){
  raiseFoot(c,m,far);
 }
 function raisedBody(c,m,t,speaking){
- c.save();c.translate(390,553);c.scale(1.06,1.06);
+ c.save();c.translate(390,553);c.scale(.84,.84);
  // Rear leg offset on the floor, same motion and contact height.
  c.save();c.translate(-18,0);raiseLeg(c,m,true);c.restore();
  raiseLeg(c,m,false);
