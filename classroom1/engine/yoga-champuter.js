@@ -426,7 +426,7 @@ function figure(c,p,s,t,speaking){if(p.view==="supine"){supineFigure(c,t);return
 for(let [root,knee,ank,side] of [[rootL,p.lk,p.la,-1],[rootR,p.rk,p.ra,1]]){if(!p.chair&&h[1]<-100&&Math.abs(n[0]-h[0])<60&&Math.abs(ank[1])<20&&Math.abs(p.la[0]-p.ra[0])<100){let q=ik(root,ank,66,66,side);knee=q.joint;ank=q.end;}line(c,root,knee,skin,22);line(c,knee,ank,skin,16);ellipse(c,...knee,9,9,skin);line(c,root,[mix(root[0],knee[0],.75),mix(root[1],knee[1],.75)],shorts,32);c.save();c.translate(...ank);if(p.butterfly){c.rotate(side*-.65);ellipse(c,0,-5,11,19,skin);line(c,[side*5,-15],[side*5,7],"#b78669",1.5);for(let i=0;i<3;i++)ellipse(c,side*(2+i*2),-21+i*2,3,4,skin);}else{rect(c,-11,-8,32,14,5,"#263547");rect(c,-11,3,32,3,1,"#17263b");}c.restore()}
 c.save();c.translate(...n);c.rotate(Math.atan2(-ux,uy));if(s.exercise==="kapalbhati"){let d=12*(p.abdominalContract||0);c.beginPath();c.moveTo(-44,0);c.quadraticCurveTo(-44,30,-42,52);c.quadraticCurveTo(-47+d,len*.76,-39,len);c.quadraticCurveTo(0,len+18,39,len);c.quadraticCurveTo(47-d,len*.76,42,52);c.quadraticCurveTo(44,30,44,0);c.quadraticCurveTo(0,-18,-44,0);c.closePath();c.fillStyle=shirt;c.fill();}else rect(c,-44,-10,88,len+15,18,shirt);txt(c,"Champuter",0,Math.min(65,len*.48),13,"white","bold");c.restore();
 for(let [root,el,w] of [[shL,p.le,p.lw],[shR,p.re,p.rw]]){line(c,root,el,skin,15);line(c,el,w,skin,11)}
-let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];if(p.resistKind==="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}if(s.exercise==="neckTurn"&&s.neckPlan==="expanded"&&(p.neckPhase===2||p.neckPhase===3)){profileHead(c,center,(p.pitch||0)*.42,"",t,speaking);}else drawHead(c,center,angle,s.effect==="laugh"?"laugh":s.effect==="hum"?"hum":s.start===3420?"rest":"",t,speaking,p.yaw||0,p.pitch||0);
+let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];if(p.resistKind==="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}if(s.exercise==="neckTurn"&&s.neckPlan==="expanded"&&(p.neckPhase===2||p.neckPhase===3)){profileHead(c,center,(p.pitch||0)*.42,"",t,speaking);}else drawHead(c,center,angle,s.effect==="laugh"?"laugh":s.effect==="hum"?"hum":s.title.includes("शवासन")?"rest":"",t,speaking,p.yaw||0,p.pitch||0);
 // Hands are painted in front of the face for ear/nose contact mudras.
 if(p.resistKind!=="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}c.restore()}
 function neckGuide(c,p,s,t){if(s.neckPlan!=="expanded")return;let r=t-s.start,u=r%10;rect(c,900,170,342,338,20,"#fffffff2","#b6cbb8");txt(c,s.exercise==="neckTurn"?"गर्दन की गति":"हाथ का प्रतिरोध",1071,211,23,"#254f3a","bold");let name,sub;
@@ -439,6 +439,115 @@ c.restore();txt(c,sub,1071,438,18,"#496957","bold");rect(c,935,458,272,10,5,"#dc
 function jokeBoard(c,s,t){if(s.effect!=="laugh"||!Array.isArray(s.jokes)||!s.jokes.length)return;let span=s.duration/s.jokes.length,i=Math.min(s.jokes.length-1,Math.max(0,Math.floor((t-s.start)/span))),j=s.jokes[i],rel=t-s.start-i*span;function wrap(str,x,y,max,size,color){c.font="bold "+size+"px system-ui,sans-serif";c.fillStyle=color;c.textAlign="left";let row="",yy=y;for(const word of String(str).split(/\s+/)){let next=row?row+" "+word:word;if(row&&c.measureText(next).width>max){c.fillText(row,x,yy);yy+=size*1.45;row=word}else row=next}if(row)c.fillText(row,x,yy);return yy+size*1.45}
 rect(c,26,160,408,365,21,"#fff9e7","#d6b879");txt(c,"हंसी की पाठशाला",230,202,26,"#966027","bold");txt(c,"चुटकुला "+(i+1)+" / "+s.jokes.length,230,234,17,"#816444","bold");let y=wrap(j.question,48,280,360,24,"#253e35");if(rel>=6){line(c,[48,y-10],[408,y-10],"#d6b879",1);wrap(j.answer,48,y+25,360,24,"#a14f21")}else txt(c,"जवाब सोचिए…",230,480,18,"#816444");}
 function timer(c,t){let rem=Math.max(0,Math.ceil(3600-t)),x=83,y=72,r=45;c.save();rect(c,24,17,250,105,20,"#ffffffee");ellipse(c,x,y,r,r,"#f7faf7");for(let i=0;i<60;i++){let a=i*Math.PI/30;line(c,[x+Math.sin(a)*(r-(i%5?5:10)),y-Math.cos(a)*(r-(i%5?5:10))],[x+Math.sin(a)*(r-2),y-Math.cos(a)*(r-2)],"#637b68",i%5?1:2)}let a=rem/60*Math.PI/30,b=rem%60*Math.PI/30;line(c,[x,y],[x+Math.sin(a)*28,y-Math.cos(a)*28],"#254f3a",4);line(c,[x,y],[x+Math.sin(b)*38,y-Math.cos(b)*38],"#c25d3e",2);ellipse(c,x,y,4,4,"#254f3a");txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),194,76,35,"#254f3a","bold");txt(c,"शेष समय",194,99,14);c.restore()}
-window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");mobilityFigure(c,m,t,speaking);mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}if(p.chair){rect(c,576,477,128,15,5,"#66786a");line(c,[586,492],[586,597],"#66786a",8);line(c,[694,492],[694,597],"#66786a",8)}if(s.title.includes("बैठना")){rect(c,580,520,115,14,5,"#66786a");line(c,[590,530],[590,596],"#66786a",8);line(c,[685,530],[685,596],"#66786a",8)}
+
+/* Fine-motor, supine mobility and guided relaxation scenes. */
+const detailedKinds=new Set(["fingerFist","fingerSpread","fingerTouch","fingerWrist","toeSpread","toeCurl","toeLift","faceLips","faceCheeks","faceTwitch","faceBlink","faceGaze","faceRoll","supineAnkle","supinePump","supineHeelSlide","supineKneeChest","supineKneeSway","supineButterfly","guidedShavasana"]);
+function exercisePanel(c,x,y,w,h){rect(c,x,y,w,h,22,"#fffffff2","#b6cbb8")}
+function detailArrow(c,a,b,col="#397e66"){line(c,a,b,col,4);let th=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let d of [-.55,.55])line(c,b,[b[0]-12*Math.cos(th+d),b[1]-12*Math.sin(th+d)],col,4)}
+function faceState(kind,r){let k=wave(r,4),blink=0,gaze=[0,0],mouth="smile",cheek=0,brow=0,scrunch=0;
+ if(kind==="faceLips")mouth=r%4<2?"smile":"purse";
+ if(kind==="faceCheeks"){mouth="purse";cheek=k}
+ if(kind==="faceTwitch"){brow=Math.max(0,Math.sin(r*Math.PI));scrunch=Math.max(0,-Math.sin(r*Math.PI));mouth="relax"}
+ if(kind==="faceBlink")blink=wave(r,2.5);
+ if(kind==="faceGaze"){let targets=[[0,-1],[0,1],[-1,0],[1,0]],j=Math.floor(r/3.75)%4;gaze=targets[j].map(v=>v*Math.sin(Math.PI*clamp((r%3.75)/3.75,0,1)))}
+ if(kind==="faceRoll"){let q=r<7.5?r:15-r,a=q/7.5*2*Math.PI;gaze=[Math.sin(a)*.85,-Math.cos(a)*.85]}
+ return {k,blink,gaze,mouth,cheek,brow,scrunch}
+}
+function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r);exercisePanel(c,310,145,660,440);
+ c.save();c.translate(640,365);c.scale(2.55,2.55);
+ rect(c,-17,36,34,32,8,skin);ellipse(c,0,0,47+m.cheek*6,56,face);ellipse(c,-46,3,7,11,skin);ellipse(c,46,3,7,11,skin);
+ c.beginPath();c.moveTo(-45,-5);c.quadraticCurveTo(-57,-64,0,-58);c.quadraticCurveTo(56,-62,45,-5);c.lineTo(23,-32);c.quadraticCurveTo(-8,-20,-31,-33);c.closePath();c.fillStyle=hair;c.fill();
+ for(let x of [-22,22]){let eyeH=Math.max(.9,8*(1-.97*m.blink)-3*m.scrunch);ellipse(c,x,0,11,eyeH,"#fffaf2");ellipse(c,x+m.gaze[0]*5,m.gaze[1]*Math.min(4,eyeH*.55),3.5,Math.min(3.5,eyeH*.8),"#253344");let y=-16-5*m.brow+3*m.scrunch;line(c,[x-10,y],[x+9,y-1],hair,3)}
+ rect(c,-39,-10,33,23,6,null,"#334155");rect(c,6,-10,33,23,6,null,"#334155");line(c,[-6,1],[6,1],"#334155",3);
+ line(c,[0,9],[-3,20],"#b87e5e",2);
+ if(m.cheek>.1){ellipse(c,-31,22,9+5*m.cheek,10,"#e8af91");ellipse(c,31,22,9+5*m.cheek,10,"#e8af91")}
+ if(m.mouth==="purse")ellipse(c,0,32,4+2*(1-m.k),4,"#9e5148");
+ else if(m.mouth==="smile"){c.beginPath();c.moveTo(-18,27);c.quadraticCurveTo(0,48,18,27);c.quadraticCurveTo(0,32,-18,27);c.fillStyle="#874936";c.fill();line(c,[-10,30],[10,30],"#fff5e6",2)}
+ else if(speaking)ellipse(c,0,33,7,3+Math.abs(Math.sin(t*12))*4,"#783d35");else line(c,[-9,32],[9,32],"#874936",2);
+ c.restore();
+ let label=s.exercise==="faceLips"?(m.mouth==="smile"?"हल्की मुस्कान":"होंठ गोल करें"):s.exercise==="faceCheeks"?(m.cheek>.5?"गाल हल्के फुलाएं":"गाल ढीले छोड़ें"):s.exercise==="faceTwitch"?"भौंहें उठाएं · गाल ढीले छोड़ें":s.exercise==="faceBlink"?"पलकें धीरे झपकाएं":s.exercise==="faceGaze"?"सिर स्थिर · नजर बदलें":r<7.5?"एक दिशा में छोटा गोला":"विपरीत दिशा में छोटा गोला";
+ txt(c,label,640,554,24,"#254f3a","bold");return label;
+}
+function detailedHand(c,x,y,side,kind,r){let k=wave(r,4),mode=kind==="fingerFist"?(k>.5?"curl":"open"):kind==="fingerSpread"?(k>.5?"open":"relaxed"):"open",flex=kind==="fingerFist"?k:0;
+ c.save();c.translate(x,y);c.scale(side,1);
+ if(kind==="fingerTouch"){
+  // Four independently articulated fingertips. The thumb's final joint
+  // shares the selected fingertip endpoint, so contact is visible.
+  const idx=Math.min(3,Math.floor(r/3.75)),q=wave(r%3.75,3.75),ends=[];
+  rect(c,-40,-25,80,97,24,skin,"#a66e53");rect(c,-23,52,46,42,10,skin,"#a66e53");
+  for(let i=0;i<4;i++){let x0=-30+i*20,L=[62,78,72,54][i],target=i===idx?[mix(x0,-15,q),mix(-25-L,-52,q)]:[x0,-25-L],mid=[mix(x0,target[0],.45),mix(-25,target[1],.55)];line(c,[x0,-19],mid,skin,18);line(c,mid,target,skin,16);ellipse(c,target[0],target[1],8,8,face);ends.push(target)}
+  let end=[mix(-72,ends[idx][0],q),mix(5,ends[idx][1],q)];line(c,[-34,20],[-57,-1],skin,22);line(c,[-57,-1],end,skin,18);ellipse(c,...end,9,9,face);if(q>.8)ellipse(c,...ends[idx],5,5,"#397e66");
+ }else{let a=kind==="fingerWrist"?Math.sin(r*Math.PI/2)*(r<7.5?1:-1)*.45:0;drawHand(c,[0,55],Math.PI+a,mode,-1,skin,flex,4.1);line(c,[0,124],[0,63],skin,39)}
+ c.restore();
+}
+function handCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){exercisePanel(c,x-250,150,500,430);txt(c,i===0?"दायां हाथ":"बायां हाथ",x,191,25,"#254f3a","bold");detailedHand(c,x,388,i===0?1:-1,s.exercise,r)}
+ let label=s.exercise==="fingerFist"?(wave(r,4)>.5?"मुट्ठी बनाएं":"उंगलियां खोलें"):s.exercise==="fingerSpread"?"फैलाएं · पास लाएं":s.exercise==="fingerTouch"?["तर्जनी","मध्यमा","अनामिका","छोटी उंगली"][Math.min(3,Math.floor(r/3.75))]+" से अंगूठा छुएं":"धीरे घुमाएं · दिशा बदलें";
+ return label;
+}
+function toeShape(c,x,y,angle,kind,r,side,scale=1){
+ let k=wave(r,4),spread=kind==="toeSpread"?k:0,curl=kind==="toeCurl"?k:0;
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(side*scale,scale);
+ ellipse(c,0,25,24,48,skin);ellipse(c,0,-5,28,35,face);rect(c,-16,54,32,32,9,skin);
+ for(let i=0;i<5;i++){let xx=-19+i*9.5,dy=[-31,-30,-25,-20,-16][i],raise=kind==="toeLift"?((r%4<2)===(i===0)?k*13:0):0;let end=[xx+(i-2)*spread*5,dy-12+curl*14-raise];line(c,[xx,dy+5],end,skin,i===0?13:9);ellipse(c,end[0],end[1],i===0?7:5,i===0?9:7,face);if(curl>.6)line(c,[end[0]-3,end[1]+2],[end[0]+3,end[1]+2],"#a66e53",1)}
+ c.restore();
+}
+function toeCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){exercisePanel(c,x-250,150,500,430);txt(c,i===0?"दायां पैर":"बायां पैर",x,191,25,"#254f3a","bold");toeShape(c,x,354,0,s.exercise,r,i===0?1:-1,2.55)}
+ return s.exercise==="toeSpread"?"दोनों पैरों की उंगलियां फैलाएं":s.exercise==="toeCurl"?"उंगलियां मोड़ें · फिर सीधी करें":"बड़ा अंगूठा · बाकी उंगलियां";
+}
+// Supine joint model [lateral, longitudinal, height] in body coordinates.
+// Heel slide uses equal-length femur/shin and a heel on the mat.
+function supineState(kind,r){
+ let legs=[],k=wave(r,8),active=Math.floor(r/10)%2,angle=r/4*2*Math.PI*(r<20?1:-1);
+ for(let j=0;j<2;j++){
+  let side=j===0?-1:1,hip=[side*25,46,0],knee=[side*25,111,0],ank=[side*25,176,0],rot=0,pump=0;
+  function bent(f){let d=130-68*f,h=Math.sqrt(Math.max(0,65*65-d*d/4));knee=[hip[0],46+d/2,h];ank=[hip[0],46+d,0]}
+  if(kind==="supineAnkle")rot=.55*Math.sin(angle);
+  if(kind==="supinePump")pump=Math.sin(r*Math.PI/2);
+  if(kind==="supineHeelSlide"&&j===active)bent(wave(r%10,10));
+  if(kind==="supineKneeChest"&&j===active){let q=wave(r%10,10),a=q*1.85,b=q*1.25;knee=[hip[0],46+65*Math.cos(a),65*Math.sin(a)];ank=[hip[0],knee[1]+65*Math.cos(a-b),Math.max(0,knee[2]-65*Math.sin(a-b))]}
+  if(kind==="supineKneeSway"){bent(.8);let a=Math.sin(r*Math.PI/5)*.48,h=knee[2];knee[0]+=h*Math.sin(a);knee[2]=h*Math.cos(a);}
+  if(kind==="supineButterfly"){let open=25+23*k,d=53;ank=[side*5,46+d*2,0];knee=[side*(25+open),46+d,Math.sqrt(Math.max(0,65*65-d*d-open*open))]}
+  legs.push({hip,knee,ank,side,rot,pump})
+ }
+ return {legs,active,angle};
+}
+function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r);exercisePanel(c,30,145,770,440);exercisePanel(c,820,145,425,440);
+ // Overhead oblique projection makes knee height and sole contact legible.
+ let proj=([x,y,h])=>[390+y*1.55,375-x*1.55-h*.55],body=([x,y])=>proj([x,y,0]);
+ rect(c,55,232,720,286,20,"#51857a");
+ ellipse(c,390,375,291,95,"#284a4430");
+ for(let l of m.legs){let a=proj(l.hip),b=proj(l.knee),d=proj(l.ank);line(c,a,b,skin,31);line(c,a,proj([l.hip[0]+(l.knee[0]-l.hip[0])*.75,l.hip[1]+(l.knee[1]-l.hip[1])*.75,l.knee[2]*.75]),shorts,37);line(c,b,d,skin,24);ellipse(c,...b,13,13,skin);let ang=Math.PI/2+l.side*l.rot;toeShape(c,d[0],d[1],ang,"none",r,l.side,.63);}
+ c.save();c.translate(...body([0,-35]));c.rotate(-Math.PI/2);rect(c,-44,-65,88,143,18,shirt);txt(c,"Champuter",0,-8,13,"white","bold");c.restore();
+ for(let side of [-1,1]){let a=body([side*37,-90]),b=body([side*67,-32]),d=body([side*78,20]);line(c,a,b,skin,19);line(c,b,d,skin,14);drawHand(c,d,handAngle(b,d),"relaxed",side,skin,.15,1)}
+ c.save();c.translate(...body([0,-145]));c.rotate(-Math.PI/2);drawHead(c,[0,0],0,"rest",t,false);c.restore();
+ txt(c,"ऊपर से दृश्य",415,182,22,"#254f3a","bold");
+ txt(c,s.exercise==="supineAnkle"||s.exercise==="supinePump"?"टखनों का पास से दृश्य":"बगल से दृश्य",1032,182,22,"#254f3a","bold");
+ if(s.exercise==="supineAnkle"||s.exercise==="supinePump"){
+  for(let [i,x] of [[0,935],[1,1130]]){let l=m.legs[i],a=s.exercise==="supineAnkle"?l.rot*1.7:l.pump*.55;c.save();c.translate(x,350);c.rotate(a);toeShape(c,0,0,0,"none",r,i===0?1:-1,1.65);c.restore();if(s.exercise==="supineAnkle"){let a=m.angle;ellipse(c,x+78*Math.sin(a),350-90*Math.cos(a),6,6,"#ba7950")}else detailArrow(c,[x,490],[x,455+(l.pump>0?-20:20)])}
+ }else{let sideproj=([x,y,h])=>[880+(y-46)*2.0,490-h*2.25];line(c,[845,490],[1220,490],"#799b90",3);for(let l of m.legs.slice().reverse()){let a=sideproj(l.hip),b=sideproj(l.knee),d=sideproj(l.ank),col=l.side===1?"#b78568":skin;line(c,a,b,shorts,23);line(c,b,d,col,17);ellipse(c,...b,9,9,col);line(c,d,[d[0]+21,d[1]-7],col,12)}}
+ return {"supineAnkle":r<20?"टखने छोटे गोले में घुमाएं":"अब विपरीत दिशा में घुमाएं","supinePump":"पंजे अपनी ओर · फिर दूर","supineHeelSlide":"एड़ी सरकाएं · घुटना मोड़ें और सीधा करें","supineKneeChest":"एक घुटना सहज अपनी ओर लाएं","supineKneeSway":"दोनों घुटने धीरे दाएं और बाएं","supineButterfly":"तलवे साथ · घुटने सहज खोलें और पास लाएं"}[s.exercise];
+}
+function shavaState(s,t){let r=t-s.start,ph=(s.phases||[]).find(p=>r>=p.at&&r<p.at+p.duration);return {r,action:ph?.action||"rise",local:ph?r-ph.at:0}}
+function imaginedMorning(c,x,y,w,h,r){c.save();c.translate(x,y);let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#d2edf4");g.addColorStop(.6,"#fff0c8");g.addColorStop(1,"#b2cfaa");rect(c,0,0,w,h,15,g);ellipse(c,w*.73,h*.52-20*clamp(r/65,0,1),32,32,"#f4cc75");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,h*.65+i*15);for(let xx=0;xx<=w;xx+=10)c.lineTo(xx,h*.65+i*15+Math.sin(xx/55+i)*20);c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=["#a7c8a6","#82af94","#67947e"][i];c.fill()}for(let i=0;i<3;i++){let xx=45+i*65;rect(c,xx,h*.55,9,65,3,"#80634a");ellipse(c,xx+4,h*.54,24,31,"#649775")}c.restore()}
+function guidedRest(c,s,t){let k=shavaState(s,t),label="";
+ if(k.action==="rise"){
+  // Three distinct return-to-activity poses: supported side rest, seated,
+  // then standing. The viewer is encouraged to rise only when ready.
+  exercisePanel(c,110,145,1060,440);if(k.local<7){c.save();c.translate(160,92);c.scale(.75,.75);supineFigure(c,t);c.restore();txt(c,"धीरे उंगलियां हिलाएं · करवट लेने की तैयारी",640,553,24,"#254f3a","bold");}
+  else if(k.local<13){c.save();c.translate(285,270);rect(c,0,120,710,90,18,"#51857a");let body=[210,112],hip=[365,148],knee=[440,90],ank=[510,158];line(c,body,hip,shirt,64);line(c,hip,knee,shorts,35);line(c,knee,ank,skin,20);line(c,body,[240,168],skin,17);line(c,[240,168],[305,174],skin,15);profileHead(c,[155,107],Math.PI/2,"",t,false);c.restore();txt(c,"करवट लें · धीरे सहारा लें",640,554,24,"#254f3a","bold")}
+  else if(k.local<20){let q=blend(seated,seated,0);c.save();c.translate(128,-15);c.scale(.8,.9);figure(c,q,s,t,false);c.restore();txt(c,"बैठकर संतुलन संभालें",640,555,24,"#254f3a","bold")}
+  else{let q=blend(stand,prayer,wave(k.local-20,6));c.save();c.translate(128,30);c.scale(.8,.87);figure(c,q,s,t,false);c.restore();txt(c,"आज का दिन आनंदमय हो!",640,555,25,"#254f3a","bold")}
+  return "धीरे उठें · ताजगी और ऊर्जा के साथ दिन शुरू करें";
+ }
+ c.save();c.translate(12,115);c.scale(.66,.66);supineFigure(c,t);c.restore();exercisePanel(c,775,145,470,440);
+ let title={settle:"शांत होकर लेटें",breath:"आती-जाती श्वास",body:"पूरे शरीर का विश्राम",imagine:"एक सुंदर सुबह की कल्पना",gratitude:"आभार और आत्मविश्वास"}[k.action]||"शांति";txt(c,title,1010,193,23,"#254f3a","bold");
+ if(k.action==="imagine"||k.action==="gratitude"){imaginedMorning(c,800,220,420,255,k.local);txt(c,k.action==="imagine"?"आने वाले दिन को सहजता से देखें":"आज के लिए एक सुंदर संकल्प",1010,520,21,"#254f3a","bold");label=k.action==="imagine"?"शांत सुबह · आने वाला सुंदर दिन":"आभार महसूस करें · आत्मविश्वास रखें"}
+ else if(k.action==="body"){for(let i=0;i<5;i++){let y=240+i*55,active=Math.min(4,Math.floor(k.local/11));rect(c,815,y,390,43,9,i<=active?"#c8e1d2":"#edf4ed");txt(c,["पैर और घुटने","कूल्हे और पीठ","पेट और छाती","हाथ और कंधे","चेहरा और सिर"][i],1010,y+28,20,"#254f3a",i===active?"bold":"normal")}label="एक-एक अंग को ढीला छोड़ें"}
+ else{let q=(1-Math.cos(k.local*2*Math.PI/6))/2;ellipse(c,1010,345,64+34*q,64+34*q,"#cce4d7");ellipse(c,1010,345,40+20*q,40+20*q,"#7daf99");txt(c,"सहज श्वास",1010,352,19,"#214e3e","bold");txt(c,"केवल महसूस करें · लय न थोपें",1010,510,19,"#254f3a");label=k.action==="breath"?"श्वास अंदर आती है · बाहर जाती है":"शरीर को आराम दें · आंखें सहज बंद"}
+ return label;
+}
+function detailedStage(c,s,t,speaking){let k=s.exercise,label=k.startsWith("face")?faceCloseup(c,s,t,speaking):k.startsWith("finger")?handCloseup(c,s,t):k.startsWith("toe")?toeCloseup(c,s,t):k.startsWith("supine")?supineMotion(c,s,t):guidedRest(c,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,110,637,1060,58,19,"#fffffff0");txt(c,label,640,675,25,"#254f3a","bold");}
+
+window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");mobilityFigure(c,m,t,speaking);mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}if(p.chair){rect(c,576,477,128,15,5,"#66786a");line(c,[586,492],[586,597],"#66786a",8);line(c,[694,492],[694,597],"#66786a",8)}if(s.title.includes("बैठना")){rect(c,580,520,115,14,5,"#66786a");line(c,[590,530],[590,596],"#66786a",8);line(c,[685,530],[685,596],"#66786a",8)}
 jokeBoard(c,s,t);figure(c,p,s,t,speaking);handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 })();
