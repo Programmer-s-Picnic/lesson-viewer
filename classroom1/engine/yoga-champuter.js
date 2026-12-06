@@ -445,7 +445,7 @@ const detailedKinds=new Set(["fingerFist","fingerSpread","fingerTouch","fingerWr
 function exercisePanel(c,x,y,w,h){rect(c,x,y,w,h,22,"#fffffff2","#b6cbb8")}
 function detailArrow(c,a,b,col="#397e66"){line(c,a,b,col,4);let th=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let d of [-.55,.55])line(c,b,[b[0]-12*Math.cos(th+d),b[1]-12*Math.sin(th+d)],col,4)}
 function faceState(kind,r){let k=wave(r,4),blink=0,gaze=[0,0],mouth="smile",cheek=0,brow=0,scrunch=0;
- if(kind==="faceLips")mouth=r%4<2?"smile":"purse";
+ if(kind==="faceLips")mouth=k>.5?"purse":"smile";
  if(kind==="faceCheeks"){mouth="purse";cheek=k}
  if(kind==="faceTwitch"){brow=Math.max(0,Math.sin(r*Math.PI));scrunch=Math.max(0,-Math.sin(r*Math.PI));mouth="relax"}
  if(kind==="faceBlink")blink=wave(r,2.5);
@@ -461,7 +461,7 @@ function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r);e
  rect(c,-39,-10,33,23,6,null,"#334155");rect(c,6,-10,33,23,6,null,"#334155");line(c,[-6,1],[6,1],"#334155",3);
  line(c,[0,9],[-3,20],"#b87e5e",2);
  if(m.cheek>.1){ellipse(c,-31,22,9+5*m.cheek,10,"#e8af91");ellipse(c,31,22,9+5*m.cheek,10,"#e8af91")}
- if(m.mouth==="purse")ellipse(c,0,32,4+2*(1-m.k),4,"#9e5148");
+ if(s.exercise==="faceLips"){let q=m.k,w=mix(18,5,q),depth=mix(13,5,q);c.beginPath();c.moveTo(-w,30);c.quadraticCurveTo(0,30+depth*2,w,30);c.quadraticCurveTo(0,30-depth*.45,-w,30);c.closePath();c.fillStyle="#874936";c.fill();if(q<.65){c.save();c.globalAlpha=1-q;line(c,[-w*.55,31],[w*.55,31],"#fff5e6",2);c.restore()}}else if(m.mouth==="purse")ellipse(c,0,32,4+2*(1-m.k),4,"#9e5148");
  else if(m.mouth==="smile"){c.beginPath();c.moveTo(-18,27);c.quadraticCurveTo(0,48,18,27);c.quadraticCurveTo(0,32,-18,27);c.fillStyle="#874936";c.fill();line(c,[-10,30],[10,30],"#fff5e6",2)}
  else if(speaking)ellipse(c,0,33,7,3+Math.abs(Math.sin(t*12))*4,"#783d35");else line(c,[-9,32],[9,32],"#874936",2);
  c.restore();
@@ -484,13 +484,7 @@ function handCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){
  let label=s.exercise==="fingerFist"?(wave(r,4)>.5?"मुट्ठी बनाएं":"उंगलियां खोलें"):s.exercise==="fingerSpread"?"फैलाएं · पास लाएं":s.exercise==="fingerTouch"?["तर्जनी","मध्यमा","अनामिका","छोटी उंगली"][Math.min(3,Math.floor(r/3.75))]+" से अंगूठा छुएं":"धीरे घुमाएं · दिशा बदलें";
  return label;
 }
-function toeShape(c,x,y,angle,kind,r,side,scale=1){
- let k=wave(r,4),spread=kind==="toeSpread"?k:0,curl=kind==="toeCurl"?k:0;
- c.save();c.translate(x,y);c.rotate(angle);c.scale(side*scale,scale);
- ellipse(c,0,25,24,48,skin);ellipse(c,0,-5,28,35,face);rect(c,-16,54,32,32,9,skin);
- for(let i=0;i<5;i++){let xx=-19+i*9.5,dy=[-31,-30,-25,-20,-16][i],raise=kind==="toeLift"?((r%4<2)===(i===0)?k*13:0):0;let end=[xx+(i-2)*spread*5,dy-12+curl*14-raise];line(c,[xx,dy+5],end,skin,i===0?13:9);ellipse(c,end[0],end[1],i===0?7:5,i===0?9:7,face);if(curl>.6)line(c,[end[0]-3,end[1]+2],[end[0]+3,end[1]+2],"#a66e53",1)}
- c.restore();
-}
+function toeShape(c,x,y,angle,kind,r,side,scale=1){c.save();c.translate(x,y+scale*30);c.rotate(angle);let g=skinGradient(c,0,scale*23,scale*14,scale*26);taperedLimb(c,[0,scale*53],[0,0],scale*14,scale*9,g);ankleFoot(c,0,0,0,side,scale,0,kind,r);c.restore();}
 function toeCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){exercisePanel(c,x-250,150,500,430);txt(c,i===0?"दायां पैर":"बायां पैर",x,191,25,"#254f3a","bold");toeShape(c,x,354,0,s.exercise,r,i===0?1:-1,2.55)}
  return s.exercise==="toeSpread"?"दोनों पैरों की उंगलियां फैलाएं":s.exercise==="toeCurl"?"उंगलियां मोड़ें · फिर सीधी करें":"बड़ा अंगूठा · बाकी उंगलियां";
 }
@@ -511,20 +505,69 @@ function supineState(kind,r){
  }
  return {legs,active,angle};
 }
-function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r);exercisePanel(c,30,145,770,440);exercisePanel(c,820,145,425,440);
- // Overhead oblique projection makes knee height and sole contact legible.
- let proj=([x,y,h])=>[390+y*1.55,375-x*1.55-h*.55],body=([x,y])=>proj([x,y,0]);
- rect(c,55,232,720,286,20,"#51857a");
- ellipse(c,390,375,291,95,"#284a4430");
- for(let l of m.legs){let a=proj(l.hip),b=proj(l.knee),d=proj(l.ank);line(c,a,b,skin,31);line(c,a,proj([l.hip[0]+(l.knee[0]-l.hip[0])*.75,l.hip[1]+(l.knee[1]-l.hip[1])*.75,l.knee[2]*.75]),shorts,37);line(c,b,d,skin,24);ellipse(c,...b,13,13,skin);let ang=Math.PI/2+l.side*l.rot;c.save();c.translate(...d);c.rotate(ang);c.scale(1,1-.22*l.pump);toeShape(c,0,0,0,"none",r,l.side,.63);c.restore();}
- c.save();c.translate(...body([0,-35]));c.rotate(-Math.PI/2);rect(c,-44,-65,88,143,18,shirt);txt(c,"Champuter",0,-8,13,"white","bold");c.restore();
- for(let side of [-1,1]){let a=body([side*37,-90]),b=body([side*67,-32]),d=body([side*78,20]);line(c,a,b,skin,19);line(c,b,d,skin,14);drawHand(c,d,handAngle(b,d),"relaxed",side,skin,.15,1)}
- c.save();c.translate(...body([0,-145]));c.rotate(-Math.PI/2);drawHead(c,[0,0],0,"rest",t,false);c.restore();
- txt(c,"ऊपर से दृश्य",415,182,22,"#254f3a","bold");
- txt(c,s.exercise==="supineAnkle"||s.exercise==="supinePump"?"टखनों का पास से दृश्य":"बगल से दृश्य",1032,182,22,"#254f3a","bold");
- if(s.exercise==="supineAnkle"||s.exercise==="supinePump"){
-  for(let [i,x] of [[0,935],[1,1130]]){let l=m.legs[i],a=s.exercise==="supineAnkle"?l.rot*1.7:l.pump*.55;c.save();c.translate(x,350);c.rotate(a);c.scale(1,1-.22*l.pump);toeShape(c,0,0,0,"none",r,i===0?1:-1,1.65);c.restore();if(s.exercise==="supineAnkle"){let a=m.angle;ellipse(c,x+78*Math.sin(a),350-90*Math.cos(a),6,6,"#ba7950")}else detailArrow(c,[x,490],[x,455+(l.pump>0?-20:20)])}
- }else{let sideproj=([x,y,h])=>[880+(y-46)*2.0,490-h*2.25];line(c,[845,490],[1220,490],"#799b90",3);for(let l of m.legs.slice().reverse()){let a=sideproj(l.hip),b=sideproj(l.knee),d=sideproj(l.ank),col=l.side===1?"#b78568":skin;line(c,a,b,shorts,23);line(c,b,d,col,17);ellipse(c,...b,9,9,col);line(c,d,[d[0]+21,d[1]-7],col,12)}}
+
+// Connected anatomy: tapered segments meet at shared joint anchors. Foot
+// close-ups use the same ankle state as the full-body view.
+function skinGradient(c,x,y,w,h){let g=c.createLinearGradient(x-w,y-h,x+w,y+h);g.addColorStop(0,"#f2c5a1");g.addColorStop(.48,"#dca781");g.addColorStop(1,"#b77c5e");return g}
+function taperedLimb(c,a,b,wa,wb,col,edge="#ad795d"){let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,n=[-dy/d,dx/d];c.beginPath();c.moveTo(a[0]+n[0]*wa,a[1]+n[1]*wa);c.quadraticCurveTo((a[0]+b[0])/2+n[0]*(wa+wb)*.54,(a[1]+b[1])/2+n[1]*(wa+wb)*.54,b[0]+n[0]*wb,b[1]+n[1]*wb);c.quadraticCurveTo(b[0]+dx/d*wb,b[1]+dy/d*wb,b[0]-n[0]*wb,b[1]-n[1]*wb);c.quadraticCurveTo((a[0]+b[0])/2-n[0]*(wa+wb)*.54,(a[1]+b[1])/2-n[1]*(wa+wb)*.54,a[0]-n[0]*wa,a[1]-n[1]*wa);c.quadraticCurveTo(a[0]-dx/d*wa,a[1]-dy/d*wa,a[0]+n[0]*wa,a[1]+n[1]*wa);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=edge;c.lineWidth=1.15;c.stroke()}
+function ankleFoot(c,x,y,angle,side,scale=1,pitch=0,kind="none",r=0){
+ // Local origin is the ankle, toe direction is local -Y. No calf is
+ // attached to this rotating group; the lower leg is rendered separately.
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(side*scale,scale*(1-.19*pitch));
+ let k=wave(r,4),spread=kind==="toeSpread"?k:0,curl=kind==="toeCurl"?k:0;
+ let g=skinGradient(c,0,-20,23,40);
+ c.beginPath();c.moveTo(-13,7);c.bezierCurveTo(-20,2,-18,-12,-16,-25);c.bezierCurveTo(-22,-35,-25,-48,-18,-58);c.quadraticCurveTo(-2,-68,19,-53);c.bezierCurveTo(27,-42,18,-24,13,-16);c.quadraticCurveTo(19,6,7,11);c.quadraticCurveTo(-6,14,-13,7);c.closePath();c.fillStyle=g;c.fill();c.strokeStyle="#a86f53";c.lineWidth=1.3;c.stroke();
+ // Five toes with separate roots, intermediate joints, tips and nails.
+ for(let i=0;i<5;i++){let root=[-17+i*8.7,-55+i*2.6],length=[22,19,16,13,10][i],lift=kind==="toeLift"?((r%4<2)===(i===0)?k*10:0):0;
+ let a=[root[0]+(i-2)*spread*2.2,root[1]-length*.50+curl*length*.18-lift*.5],b=[root[0]+(i-2)*spread*4.2,root[1]-length+curl*length*.74-lift],w=i===0?7:4.6-i*.25;
+ taperedLimb(c,root,a,w,w*.91,g);taperedLimb(c,a,b,w*.91,w*.77,g);ellipse(c,b[0],b[1]+2,w*.65,Math.max(1.4,w*.65*(1-curl*.5)),"#f4d3b7")}
+ c.beginPath();c.moveTo(-10,-15);c.quadraticCurveTo(-2,-25,-8,-42);c.strokeStyle="#b98263";c.lineWidth=1.2;c.stroke();ellipse(c,-6,-4,5,4,"#f0c4a0");c.restore();
+}
+function polishedSupine(c,m,t,box={x:50,y:232,w:725,h:286}){
+ let {x,y,w,h}=box,scale=Math.min(w/465,h/190),cx=x+w*.47,cy=y+h*.5;
+ let P=([a,b,z=0])=>[cx+b*scale,cy-a*scale-z*.40*scale];
+ let B=([a,b])=>P([a,b,0]);let g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,"#75aa9b");g.addColorStop(1,"#386b63");rect(c,x,y,w,h,20,g);rect(c,x+7,y+7,w-14,h-14,15,null,"#a4c7b4");ellipse(c,cx+8,cy+5,w*.43,h*.35,"#254a4530");
+ // Draw lower body first; both hip roots are underneath the continuous
+ // shorts/waist, not separated from a floating rectangle.
+ for(let l of m.legs){let a=P(l.hip),b=P(l.knee),d=P(l.ank),sc=scale/1.55,g=skinGradient(c,(b[0]+d[0])/2,(b[1]+d[1])/2,30,18);
+ taperedLimb(c,a,b,18*sc,11*sc,"#334155","#23354b");ellipse(c,b[0],b[1],11*sc,11*sc,g);taperedLimb(c,b,d,11*sc,6*sc,g);
+ // Foot starts exactly at the ankle; toes point away from the pelvis.
+ ankleFoot(c,d[0],d[1],Math.PI/2+l.side*l.rot*.75,l.side,.52*sc,l.pump||0);
+ }
+ for(let side of [-1,1]){let a=B([side*37,-90]),b=B([side*59,-35]),d=B([side*69,16]),sc=scale/1.55,g=skinGradient(c,(a[0]+d[0])/2,(a[1]+d[1])/2,32,18);
+ taperedLimb(c,a,b,12*sc,8.2*sc,g);taperedLimb(c,b,d,8.2*sc,5.5*sc,g);drawHand(c,d,handAngle(b,d),"relaxed",side,skin,.16,.92*sc)}
+ // Tapered shirt, continuous shoulder-to-pelvis silhouette. Neck joins
+ // the face at its existing lower neck anchor. Tiny chest expansion only.
+ c.save();c.translate(...B([0,0]));c.rotate(-Math.PI/2);c.scale(scale,scale);
+ let breathe=1+.013*Math.sin(t*Math.PI*2/5.5);
+ rect(c,-15,-127,30,35,10,"#d7a27e","#ad795d");
+ let sg=c.createLinearGradient(-44,0,44,0);sg.addColorStop(0,"#075d87");sg.addColorStop(.48,"#2196c0");sg.addColorStop(1,"#08638e");
+ c.beginPath();c.moveTo(-15,-102);c.quadraticCurveTo(-34,-102,-45,-90);c.quadraticCurveTo(-54,-81,-50,-65);c.lineTo(-37,-57);c.quadraticCurveTo(-37*breathe,-19,-32,12);c.lineTo(-34,39);c.quadraticCurveTo(0,49,34,39);c.lineTo(32,12);c.quadraticCurveTo(37*breathe,-19,37,-57);c.lineTo(50,-65);c.quadraticCurveTo(54,-81,45,-90);c.quadraticCurveTo(34,-102,15,-102);c.quadraticCurveTo(0,-90,-15,-102);c.closePath();c.fillStyle=sg;c.fill();c.strokeStyle="#075c7e";c.lineWidth=.9;c.stroke();
+ c.beginPath();c.moveTo(-17,-99);c.quadraticCurveTo(0,-81,17,-99);c.strokeStyle="#b0d9e8";c.lineWidth=2;c.stroke();
+ rect(c,-35,35,70,29,9,"#334155","#28384c");line(c,[-31,40],[31,40],"#57677a",1.5);
+ txt(c,"Champuter",0,-26,11,"white","bold");c.restore();
+ c.save();c.translate(...B([0,-144]));c.rotate(-Math.PI/2);c.scale(scale*.69,scale*.69);drawHead(c,[0,0],0,"rest",t,false);c.restore();
+}
+function ankleProfile(c,x,y,flex,side,circle,r){
+ let g=skinGradient(c,x-65,y,85,20);ellipse(c,x-52,y+18,95,8,"#416c4a15");
+ // Fixed shin / calf ends at the joint centre.
+ taperedLimb(c,[x-138,y-5],[x,y],21,11,g);line(c,[x-123,y-12],[x-48,y-10],"#f0c29b",2);
+ // Neutral toes point upward. Dorsiflexion is toward the shin; plantar
+ // flexion is away. This is a hinge, not rotation of the whole leg.
+ let a=(circle?flex.rot*.9:flex.pump*.48);c.save();c.translate(x,y);c.rotate(a);
+ let fg=skinGradient(c,12,-39,24,42);c.beginPath();c.moveTo(-12,7);c.bezierCurveTo(-20,0,-13,-11,-11,-20);c.quadraticCurveTo(-10,-39,-6,-56);c.bezierCurveTo(-8,-69,1,-85,10,-81);c.quadraticCurveTo(19,-77,18,-66);c.bezierCurveTo(24,-58,21,-43,19,-34);c.quadraticCurveTo(24,-14,13,3);c.quadraticCurveTo(1,14,-12,7);c.closePath();c.fillStyle=fg;c.fill();c.strokeStyle="#aa7558";c.lineWidth=1.6;c.stroke();
+ c.beginPath();c.moveTo(5,-23);c.quadraticCurveTo(-1,-39,5,-55);c.strokeStyle="#bd8869";c.lineWidth=1.5;c.stroke();ellipse(c,10,-74,5,3,"#f6d6b9");c.restore();
+ ellipse(c,x,y,5,5,"#397e66");ellipse(c,x,y,2,2,"#fff");
+ if(circle){let angle=r*2*Math.PI/4*(r<20?1:-1),cx=x+78,cy=y-39;c.beginPath();c.ellipse(cx,cy,33,43,0,0,Math.PI*2);c.strokeStyle="#a1b9a8";c.lineWidth=2;c.stroke();ellipse(c,cx+33*Math.sin(angle),cy-43*Math.cos(angle),5.5,5.5,"#ba7950");}
+ else{let a0=-Math.PI/2-.55,a1=-Math.PI/2+.55,rad=98;c.beginPath();c.arc(x,y,rad,a0,a1);c.strokeStyle="#9db9a7";c.lineWidth=2;c.stroke();let th=-Math.PI/2+a;ellipse(c,x+rad*Math.cos(th),y+rad*Math.sin(th),5,5,"#397e66");let end=flex.pump>=0?a1:a0,prev=end+(flex.pump>=0?-.13:.13);detailArrow(c,[x+rad*Math.cos(prev),y+rad*Math.sin(prev)],[x+rad*Math.cos(end),y+rad*Math.sin(end)],"#397e66")}
+}
+function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r),ankle=s.exercise==="supineAnkle"||s.exercise==="supinePump";exercisePanel(c,30,145,770,440);exercisePanel(c,820,145,425,440);
+ txt(c,"ऊपर से दृश्य",415,182,22,"#254f3a","bold");polishedSupine(c,m,t);
+ txt(c,ankle?"टखने की गति · बगल से":"घुटने की गति · बगल से",1032,182,22,"#254f3a","bold");
+ if(ankle){for(let [i,y] of [[0,339],[1,505]]){let l=m.legs[i];txt(c,i===0?"दायां पैर":"बायां पैर",885,y-105,15,"#496957","bold");ankleProfile(c,1030,y,l,l.side,s.exercise==="supineAnkle",r);}
+ txt(c,s.exercise==="supineAnkle"?(r<20?"एक दिशा":"विपरीत दिशा"):(m.legs[0].pump<0?"पंजे अपनी ओर":"पंजे दूर"),1032,558,19,"#254f3a","bold")}
+ else{let sideproj=([x,y,h])=>[865+(y-46)*2.15,495-h*2.4];line(c,[845,500],[1220,500],"#799b90",3);for(let l of m.legs.slice().reverse()){let a=sideproj(l.hip),b=sideproj(l.knee),d=sideproj(l.ank),g=skinGradient(c,b[0],b[1],28,16);taperedLimb(c,a,b,15,10,"#334155","#263547");taperedLimb(c,b,d,10,6,g);ellipse(c,b[0],b[1],8,8,g);ankleFoot(c,d[0],d[1],Math.PI/2,l.side,.36);ellipse(c,b[0],b[1],3,3,"#397e66")}
+ txt(c,"हरा बिंदु = घुटने का जोड़",1032,558,18,"#496957")}
  return {"supineAnkle":r<20?"टखने छोटे गोले में घुमाएं":"अब विपरीत दिशा में घुमाएं","supinePump":"पंजे अपनी ओर · फिर दूर","supineHeelSlide":"एड़ी सरकाएं · घुटना मोड़ें और सीधा करें","supineKneeChest":"एक घुटना सहज अपनी ओर लाएं","supineKneeSway":"दोनों घुटने धीरे दाएं और बाएं","supineButterfly":"तलवे साथ · घुटने सहज खोलें और पास लाएं"}[s.exercise];
 }
 function shavaState(s,t){let r=t-s.start,ph=(s.phases||[]).find(p=>r>=p.at&&r<p.at+p.duration);return {r,action:ph?.action||"rise",local:ph?r-ph.at:0}}
@@ -539,7 +582,7 @@ function guidedRest(c,s,t){let k=shavaState(s,t),label="";
   else{let q=blend(stand,prayer,wave(k.local-20,6));c.save();c.translate(128,30);c.scale(.8,.87);figure(c,q,s,t,false);c.restore();txt(c,"आज का दिन आनंदमय हो!",640,555,25,"#254f3a","bold")}
   return "धीरे उठें · ताजगी और ऊर्जा के साथ दिन शुरू करें";
  }
- c.save();c.translate(12,115);c.scale(.66,.66);supineFigure(c,t);c.restore();exercisePanel(c,775,145,470,440);
+ polishedSupine(c,supineState("rest",0),t,{x:38,y:240,w:720,h:276});exercisePanel(c,775,145,470,440);
  let title={settle:"शांत होकर लेटें",breath:"आती-जाती श्वास",body:"पूरे शरीर का विश्राम",imagine:"एक सुंदर सुबह की कल्पना",gratitude:"आभार और आत्मविश्वास"}[k.action]||"शांति";txt(c,title,1010,193,23,"#254f3a","bold");
  if(k.action==="imagine"||k.action==="gratitude"){imaginedMorning(c,800,220,420,255,k.local);txt(c,k.action==="imagine"?"आने वाले दिन को सहजता से देखें":"आज के लिए एक सुंदर संकल्प",1010,520,21,"#254f3a","bold");label=k.action==="imagine"?"शांत सुबह · आने वाला सुंदर दिन":"आभार महसूस करें · आत्मविश्वास रखें"}
  else if(k.action==="body"){for(let i=0;i<5;i++){let y=240+i*55,active=Math.min(4,Math.floor(k.local/11));rect(c,815,y,390,43,9,i<=active?"#c8e1d2":"#edf4ed");txt(c,["पैर और घुटने","कूल्हे और पीठ","पेट और छाती","हाथ और कंधे","चेहरा और सिर"][i],1010,y+28,20,"#254f3a",i===active?"bold":"normal")}label="एक-एक अंग को ढीला छोड़ें"}
