@@ -477,7 +477,7 @@ function detailedHand(c,x,y,side,kind,r){let k=wave(r,4),mode=kind==="fingerFist
   rect(c,-40,-25,80,97,24,skin,"#a66e53");rect(c,-23,52,46,42,10,skin,"#a66e53");
   for(let i=0;i<4;i++){let x0=-30+i*20,L=[62,78,72,54][i],target=i===idx?[mix(x0,-15,q),mix(-25-L,-52,q)]:[x0,-25-L],mid=[mix(x0,target[0],.45),mix(-25,target[1],.55)];line(c,[x0,-19],mid,skin,18);line(c,mid,target,skin,16);ellipse(c,target[0],target[1],8,8,face);ends.push(target)}
   let end=[mix(-72,ends[idx][0],q),mix(5,ends[idx][1],q)];line(c,[-34,20],[-57,-1],skin,22);line(c,[-57,-1],end,skin,18);ellipse(c,...end,9,9,face);if(q>.8)ellipse(c,...ends[idx],5,5,"#397e66");
- }else{let a=kind==="fingerWrist"?Math.sin(r*Math.PI/2)*(r<7.5?1:-1)*.45:0;drawHand(c,[0,55],Math.PI+a,mode,-1,skin,flex,4.1);line(c,[0,124],[0,63],skin,39)}
+ }else{let a=kind==="fingerWrist"?(r<7.5?r:15-r)*Math.PI/2:0,tilt=kind==="fingerWrist"?.42*Math.sin(a):0;line(c,[0,124],[0,63],skin,39);c.save();c.translate(0,55);c.scale(1,kind==="fingerWrist"?1-.23*Math.cos(a):1);drawHand(c,[0,0],Math.PI+tilt,mode,-1,skin,flex,4.1);c.restore()}
  c.restore();
 }
 function handCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){exercisePanel(c,x-250,150,500,430);txt(c,i===0?"दायां हाथ":"बायां हाथ",x,191,25,"#254f3a","bold");detailedHand(c,x,388,i===0?1:-1,s.exercise,r)}
@@ -501,12 +501,12 @@ function supineState(kind,r){
  for(let j=0;j<2;j++){
   let side=j===0?-1:1,hip=[side*25,46,0],knee=[side*25,111,0],ank=[side*25,176,0],rot=0,pump=0;
   function bent(f){let d=130-68*f,h=Math.sqrt(Math.max(0,65*65-d*d/4));knee=[hip[0],46+d/2,h];ank=[hip[0],46+d,0]}
-  if(kind==="supineAnkle")rot=.55*Math.sin(angle);
+  if(kind==="supineAnkle"){rot=.55*Math.sin(angle);pump=.65*Math.cos(angle)}
   if(kind==="supinePump")pump=Math.sin(r*Math.PI/2);
   if(kind==="supineHeelSlide"&&j===active)bent(wave(r%10,10));
   if(kind==="supineKneeChest"&&j===active){let q=wave(r%10,10),a=q*1.85,b=q*1.25;knee=[hip[0],46+65*Math.cos(a),65*Math.sin(a)];ank=[hip[0],knee[1]+65*Math.cos(a-b),Math.max(0,knee[2]-65*Math.sin(a-b))]}
   if(kind==="supineKneeSway"){bent(.8);let a=Math.sin(r*Math.PI/5)*.48,h=knee[2];knee[0]+=h*Math.sin(a);knee[2]=h*Math.cos(a);}
-  if(kind==="supineButterfly"){let open=25+23*k,d=53;ank=[side*5,46+d*2,0];knee=[side*(25+open),46+d,Math.sqrt(Math.max(0,65*65-d*d-open*open))]}
+  if(kind==="supineButterfly"){let d=94,D=Math.hypot(20,d),radius=Math.sqrt(65*65-D*D/4),phi=.45+.85*k,out=radius*Math.sin(phi);ank=[side*5,46+d,0];knee=[side*(15+d/D*out),46+d/2+20/D*out,radius*Math.cos(phi)]}
   legs.push({hip,knee,ank,side,rot,pump})
  }
  return {legs,active,angle};
@@ -516,14 +516,14 @@ function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r);exercis
  let proj=([x,y,h])=>[390+y*1.55,375-x*1.55-h*.55],body=([x,y])=>proj([x,y,0]);
  rect(c,55,232,720,286,20,"#51857a");
  ellipse(c,390,375,291,95,"#284a4430");
- for(let l of m.legs){let a=proj(l.hip),b=proj(l.knee),d=proj(l.ank);line(c,a,b,skin,31);line(c,a,proj([l.hip[0]+(l.knee[0]-l.hip[0])*.75,l.hip[1]+(l.knee[1]-l.hip[1])*.75,l.knee[2]*.75]),shorts,37);line(c,b,d,skin,24);ellipse(c,...b,13,13,skin);let ang=Math.PI/2+l.side*l.rot;toeShape(c,d[0],d[1],ang,"none",r,l.side,.63);}
+ for(let l of m.legs){let a=proj(l.hip),b=proj(l.knee),d=proj(l.ank);line(c,a,b,skin,31);line(c,a,proj([l.hip[0]+(l.knee[0]-l.hip[0])*.75,l.hip[1]+(l.knee[1]-l.hip[1])*.75,l.knee[2]*.75]),shorts,37);line(c,b,d,skin,24);ellipse(c,...b,13,13,skin);let ang=Math.PI/2+l.side*l.rot;c.save();c.translate(...d);c.rotate(ang);c.scale(1,1-.22*l.pump);toeShape(c,0,0,0,"none",r,l.side,.63);c.restore();}
  c.save();c.translate(...body([0,-35]));c.rotate(-Math.PI/2);rect(c,-44,-65,88,143,18,shirt);txt(c,"Champuter",0,-8,13,"white","bold");c.restore();
  for(let side of [-1,1]){let a=body([side*37,-90]),b=body([side*67,-32]),d=body([side*78,20]);line(c,a,b,skin,19);line(c,b,d,skin,14);drawHand(c,d,handAngle(b,d),"relaxed",side,skin,.15,1)}
  c.save();c.translate(...body([0,-145]));c.rotate(-Math.PI/2);drawHead(c,[0,0],0,"rest",t,false);c.restore();
  txt(c,"ऊपर से दृश्य",415,182,22,"#254f3a","bold");
  txt(c,s.exercise==="supineAnkle"||s.exercise==="supinePump"?"टखनों का पास से दृश्य":"बगल से दृश्य",1032,182,22,"#254f3a","bold");
  if(s.exercise==="supineAnkle"||s.exercise==="supinePump"){
-  for(let [i,x] of [[0,935],[1,1130]]){let l=m.legs[i],a=s.exercise==="supineAnkle"?l.rot*1.7:l.pump*.55;c.save();c.translate(x,350);c.rotate(a);toeShape(c,0,0,0,"none",r,i===0?1:-1,1.65);c.restore();if(s.exercise==="supineAnkle"){let a=m.angle;ellipse(c,x+78*Math.sin(a),350-90*Math.cos(a),6,6,"#ba7950")}else detailArrow(c,[x,490],[x,455+(l.pump>0?-20:20)])}
+  for(let [i,x] of [[0,935],[1,1130]]){let l=m.legs[i],a=s.exercise==="supineAnkle"?l.rot*1.7:l.pump*.55;c.save();c.translate(x,350);c.rotate(a);c.scale(1,1-.22*l.pump);toeShape(c,0,0,0,"none",r,i===0?1:-1,1.65);c.restore();if(s.exercise==="supineAnkle"){let a=m.angle;ellipse(c,x+78*Math.sin(a),350-90*Math.cos(a),6,6,"#ba7950")}else detailArrow(c,[x,490],[x,455+(l.pump>0?-20:20)])}
  }else{let sideproj=([x,y,h])=>[880+(y-46)*2.0,490-h*2.25];line(c,[845,490],[1220,490],"#799b90",3);for(let l of m.legs.slice().reverse()){let a=sideproj(l.hip),b=sideproj(l.knee),d=sideproj(l.ank),col=l.side===1?"#b78568":skin;line(c,a,b,shorts,23);line(c,b,d,col,17);ellipse(c,...b,9,9,col);line(c,d,[d[0]+21,d[1]-7],col,12)}}
  return {"supineAnkle":r<20?"टखने छोटे गोले में घुमाएं":"अब विपरीत दिशा में घुमाएं","supinePump":"पंजे अपनी ओर · फिर दूर","supineHeelSlide":"एड़ी सरकाएं · घुटना मोड़ें और सीधा करें","supineKneeChest":"एक घुटना सहज अपनी ओर लाएं","supineKneeSway":"दोनों घुटने धीरे दाएं और बाएं","supineButterfly":"तलवे साथ · घुटने सहज खोलें और पास लाएं"}[s.exercise];
 }
