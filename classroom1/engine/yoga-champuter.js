@@ -616,9 +616,9 @@ function recoveryState(local){
   {t:15,h:[0,-30],lean:-35,feet:[[75,-9],[81,-9]],hands:[[-82,-9],[-54,-9]],roll:1},
   {t:18,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
   {t:23,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
-  {t:27,h:[-5,-66],lean:49,feet:[[-75,-9],[-57,-9]],hands:[[111,-9],[125,-9]],roll:1},
-  {t:31,h:[5,-91],lean:22,feet:[[82,-9],[-60,-9]],hands:[[123,-145],[133,-145]],roll:1},
-  {t:35,h:[34,-143],lean:4,feet:[[37,-9],[28,-9]],hands:[[123,-145],[133,-145]],roll:1},
+  {t:27,h:[-5,-55],lean:58,feet:[[-75,-9],[-57,-9]],hands:[[111,-9],[125,-9]],roll:1},
+  {t:31,h:[5,-91],lean:22,feet:[[82,-9],[-60,-9]],hands:[[90,-170],[100,-170]],roll:1},
+  {t:35,h:[34,-143],lean:4,feet:[[37,-9],[28,-9]],hands:[[90,-170],[100,-170]],roll:1},
   {t:37,h:[34,-143],lean:0,feet:[[37,-9],[28,-9]],hands:[[67,-155],[82,-155]],roll:1},
   {t:40,h:[34,-143],lean:0,feet:[[37,-9],[28,-9]],hands:[[67,-155],[82,-155]],roll:1}
  ];
@@ -635,17 +635,17 @@ function recoveryState(local){
  return {r,h,n,head,theta,roll,limbs,phase:r<4?0:r<11?1:r<18?2:r<23?3:r<31?4:r<35?5:6};
 }
 function recoveryFigure(c,m,t){
- let {h,n,head,theta,roll}=m;const colFar="#b98669",sc=1.03;
+ let {h,n,head,theta,roll}=m;const colFar="#b98669",sc=.83;
  // One continuous mat, floor and body scale for all phases.
  rect(c,168,543,820,13,6,"#51857a");line(c,[150,556],[1100,556],"#a4b8a7",2);
  // Stable support is always present, not teleported in for the stand.
- let x=640+128*sc,y=543-145*sc;
+ let x=640+95*sc,y=543-170*sc;
  rect(c,x+18,y,14,543-y,4,"#789086");rect(c,x+4,539,45,5,2,"#60776d");rect(c,x-18,y-5,55,11,5,"#6b897f","#4b695c");
  c.save();c.translate(640,543);c.scale(sc,sc);
  // Depth separation of anatomical limbs during the roll. Visible both
  // before and after the roll, even at equal sagittal coordinates.
  const sep=mix(22,11,roll);
- function P(p,far){return [p[0]+(far?sep:-sep)*.40,p[1]+(far?-sep*.42:sep*.30)]}
+ function P(p,far){return [p[0]+(far?sep:-sep)*.40,p[1]+(far?-sep*.42:sep*.30)*clamp((-p[1]-10)/30,0,1)]}
  function leg(l){let far=l.far,a=P(l.root,far),b=P(l.knee,far),d=P(l.ank,far),g=far?colFar:skinGradient(c,b[0],b[1],20,45);
   taperedLimb(c,a,b,17,11,far?"#263547":shorts,"#263547");taperedLimb(c,b,d,10.5,6,g);ellipse(c,b[0],b[1],8,8,g);
   // Bare foot points forward, attached at the ankle, sole kept at floor.
