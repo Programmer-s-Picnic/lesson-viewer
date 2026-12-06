@@ -616,7 +616,7 @@ function recoveryState(local){
   {t:15,h:[0,-30],lean:-35,feet:[[75,-9],[81,-9]],hands:[[-82,-9],[-54,-9]],roll:1},
   {t:18,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
   {t:23,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
-  {t:27,h:[-5,-55],lean:58,feet:[[-75,-9],[-57,-9]],hands:[[111,-9],[125,-9]],roll:1},
+  {t:27,h:[-5,-80],lean:64,feet:[[-75,-9],[-57,-9]],hands:[[111,-9],[125,-9]],roll:1},
   {t:31,h:[5,-91],lean:22,feet:[[82,-9],[-60,-9]],hands:[[90,-170],[100,-170]],roll:1},
   {t:35,h:[34,-143],lean:4,feet:[[37,-9],[28,-9]],hands:[[90,-170],[100,-170]],roll:1},
   {t:37,h:[34,-143],lean:0,feet:[[37,-9],[28,-9]],hands:[[67,-155],[82,-155]],roll:1},
@@ -624,12 +624,14 @@ function recoveryState(local){
  ];
  let r=clamp(local,0,40),i=0;while(i<frames.length-2&&r>=frames[i+1].t)i++;
  let a=frames[i],b=frames[i+1],q=ease(clamp((r-a.t)/(b.t-a.t),0,1)),v=(p,z)=>p.map((x,j)=>mix(x,z[j],q));
- let h=v(a.h,b.h),lean=mix(a.lean,b.lean,q),theta=lean*Math.PI/180,n=[h[0]+128*Math.sin(theta),h[1]-128*Math.cos(theta)],head=[n[0]+48*Math.sin(theta),n[1]-48*Math.cos(theta)],roll=mix(a.roll,b.roll,q);
+ let h=v(a.h,b.h),lean=mix(a.lean,b.lean,q),theta=lean*Math.PI/180;
+ for(let j=0;j<2;j++){let ank=v(a.feet[j],b.feet[j]);for(let z=0;z<80;z++){let L=ik([h[0]+(j?5:-5),h[1]],ank,72,72,1);if(L.joint[1]<=-7)break;h[1]-=.7;}}
+ let n=[h[0]+128*Math.sin(theta),h[1]-128*Math.cos(theta)],head=[n[0]+48*Math.sin(theta),n[1]-48*Math.cos(theta)],roll=mix(a.roll,b.roll,q);
  const limbs=[];for(let j=0;j<2;j++){
   let root=[h[0]+(j?5:-5),h[1]],sh=[n[0]+(j?5:-5),n[1]+3],ank=v(a.feet[j],b.feet[j]),hand=v(a.hands[j],b.hands[j]);
   // Equal-length segments, fixed support targets; choose the knee bend
   // toward the raised/forward side. Clamp all targets inside reach.
-  let L=ik(root,ank,72,72,1),A=ik(sh,hand,65,65,-1);
+  let L=ik(root,ank,72,72,1),A=ik(sh,hand,65,65,1);
   limbs.push({root,sh,knee:L.joint,ank:L.end,el:A.joint,hand:A.end,far:j===1});
  }
  return {r,h,n,head,theta,roll,limbs,phase:r<4?0:r<11?1:r<18?2:r<23?3:r<31?4:r<35?5:6};
