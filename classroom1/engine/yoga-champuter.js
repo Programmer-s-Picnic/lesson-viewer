@@ -468,17 +468,30 @@ function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r);e
  let label=s.exercise==="faceLips"?(m.mouth==="smile"?"हल्की मुस्कान":"होंठ गोल करें"):s.exercise==="faceCheeks"?(m.cheek>.5?"गाल हल्के फुलाएं":"गाल ढीले छोड़ें"):s.exercise==="faceTwitch"?"भौंहें उठाएं · गाल ढीले छोड़ें":s.exercise==="faceBlink"?"पलकें धीरे झपकाएं":s.exercise==="faceGaze"?"सिर स्थिर · नजर बदलें":r<7.5?"एक दिशा में छोटा गोला":"विपरीत दिशा में छोटा गोला";
  txt(c,label,640,554,24,"#254f3a","bold");return label;
 }
-function detailedHand(c,x,y,side,kind,r){let k=wave(r,4),mode=kind==="fingerFist"?(k>.5?"curl":"open"):kind==="fingerSpread"?(k>.5?"open":"relaxed"):"open",flex=kind==="fingerFist"?k:0;
- c.save();c.translate(x,y);c.scale(side,1);
- if(kind==="fingerTouch"){
-  // Four independently articulated fingertips. The thumb's final joint
-  // shares the selected fingertip endpoint, so contact is visible.
-  const idx=Math.min(3,Math.floor(r/3.75)),q=wave(r%3.75,3.75),ends=[];
-  rect(c,-40,-25,80,97,24,skin,"#a66e53");rect(c,-23,52,46,42,10,skin,"#a66e53");
-  for(let i=0;i<4;i++){let x0=-30+i*20,L=[62,78,72,54][i],target=i===idx?[mix(x0,-15,q),mix(-25-L,-52,q)]:[x0,-25-L],mid=[mix(x0,target[0],.45),mix(-25,target[1],.55)];line(c,[x0,-19],mid,skin,18);line(c,mid,target,skin,16);ellipse(c,target[0],target[1],8,8,face);ends.push(target)}
-  let end=[mix(-72,ends[idx][0],q),mix(5,ends[idx][1],q)];line(c,[-34,20],[-57,-1],skin,22);line(c,[-57,-1],end,skin,18);ellipse(c,...end,9,9,face);if(q>.8)ellipse(c,...ends[idx],5,5,"#397e66");
- }else{let a=kind==="fingerWrist"?(r<7.5?r:15-r)*Math.PI/2:0,tilt=kind==="fingerWrist"?.42*Math.sin(a):0;line(c,[0,124],[0,63],skin,39);c.save();c.translate(0,55);c.scale(1,kind==="fingerWrist"?1-.23*Math.cos(a):1);drawHand(c,[0,0],Math.PI+tilt,mode,-1,skin,flex,4.1);c.restore()}
- c.restore();
+function fineFingerState(kind,r,i){
+ let cycle=wave(r-i*.09,4),base=wave(r,4);
+ let bend=kind==="fingerFist"?cycle:0,spread=kind==="fingerSpread"?base:0;
+ let root=[-30+i*20,-20],lens=[59,73,69,52],len=lens[i],splay=(i-1.5)*(2+spread*8);
+ let a=[root[0]+splay*.38,root[1]-len*.43*(1-.38*bend)];
+ let b=[root[0]+splay*.74,root[1]-len*.76*(1-.72*bend)];
+ let tip=[root[0]+splay,root[1]-len*(1-.94*bend)];
+ return {root,a,b,tip,bend};
+}
+function detailedHand(c,x,y,side,kind,r){
+ let k=wave(r,4),a=kind==="fingerWrist"?(r<7.5?r:15-r)*Math.PI/2:0,tilt=kind==="fingerWrist"?.32*Math.sin(a):0;
+ c.save();c.translate(x,y);c.scale(side,1);let g=skinGradient(c,0,0,55,100);
+ // Fixed forearm, wrist anchor, and moving palm.
+ taperedLimb(c,[0,145],[0,57],27,20,g);
+ c.save();c.translate(0,57);c.rotate(tilt);c.scale(1,kind==="fingerWrist"?1-.16*Math.cos(a):1);c.translate(0,-57);
+ c.beginPath();c.moveTo(-20,63);c.quadraticCurveTo(-19,47,-34,33);c.quadraticCurveTo(-45,19,-43,-4);c.quadraticCurveTo(-43,-29,-28,-30);c.lineTo(29,-30);c.quadraticCurveTo(43,-29,43,-13);c.quadraticCurveTo(45,19,34,38);c.quadraticCurveTo(20,50,20,63);c.closePath();c.fillStyle=g;c.fill();c.strokeStyle="#a66e53";c.lineWidth=1.5;c.stroke();
+ let idx=Math.min(3,Math.floor(r/3.75)),q=kind==="fingerTouch"?wave(r%3.75,3.75):0,ends=[];
+ for(let i=0;i<4;i++){let f=fineFingerState(kind,r,i),w=[10,10.5,10,8.5][i];if(kind==="fingerTouch"&&i===idx){let goal=[-16,-37];f.a=f.a.map((v,j)=>mix(v,goal[j]+(j===1?-14:9),q));f.b=f.b.map((v,j)=>mix(v,goal[j]+(j===1?-8:3),q));f.tip=f.tip.map((v,j)=>mix(v,goal[j],q))}
+ taperedLimb(c,f.root,f.a,w,w*.9,g);taperedLimb(c,f.a,f.b,w*.9,w*.82,g);taperedLimb(c,f.b,f.tip,w*.82,w*.72,g);ellipse(c,f.tip[0],f.tip[1]+3,w*.54,4,"#f3d0b3");ends.push(f.tip);}
+ let end=kind==="fingerTouch"?[mix(-69,ends[idx][0],q),mix(5,ends[idx][1],q)]:[-66+35*(kind==="fingerFist"?k:0),5-22*(kind==="fingerFist"?k:0)];
+ let mid=[-49+10*q,12-13*q];taperedLimb(c,[-30,29],mid,13,11,g);taperedLimb(c,mid,end,11,8,g);ellipse(c,end[0],end[1]+2,5.5,4,"#f3d0b3");
+ if(kind==="fingerTouch"&&q>.93)ellipse(c,...ends[idx],4.5,4.5,"#397e66");
+ c.beginPath();c.moveTo(-27,7);c.quadraticCurveTo(-6,18,22,4);c.moveTo(-18,35);c.quadraticCurveTo(3,17,23,30);c.strokeStyle="#b47e61";c.lineWidth=1.4;c.stroke();
+ c.restore();c.restore();
 }
 function handCloseup(c,s,t){let r=t-s.start;for(let [i,x] of [[0,350],[1,930]]){exercisePanel(c,x-250,150,500,430);txt(c,i===0?"दायां हाथ":"बायां हाथ",x,191,25,"#254f3a","bold");detailedHand(c,x,388,i===0?1:-1,s.exercise,r)}
  let label=s.exercise==="fingerFist"?(wave(r,4)>.5?"मुट्ठी बनाएं":"उंगलियां खोलें"):s.exercise==="fingerSpread"?"फैलाएं · पास लाएं":s.exercise==="fingerTouch"?["तर्जनी","मध्यमा","अनामिका","छोटी उंगली"][Math.min(3,Math.floor(r/3.75))]+" से अंगूठा छुएं":"धीरे घुमाएं · दिशा बदलें";
@@ -554,11 +567,11 @@ function ankleProfile(c,x,y,flex,side,circle,r){
  taperedLimb(c,[x-138,y-5],[x,y],21,11,g);line(c,[x-123,y-12],[x-48,y-10],"#f0c29b",2);
  // Neutral toes point upward. Dorsiflexion is toward the shin; plantar
  // flexion is away. This is a hinge, not rotation of the whole leg.
- let a=(circle?flex.rot*.9:flex.pump*.48);c.save();c.translate(x,y);c.rotate(a);
+ let a=(circle?flex.rot*.9:flex.pump*.48),foreshorten=circle?1+.23*flex.pump:1;c.save();c.translate(x,y);c.rotate(a);c.scale(1,foreshorten);
  let fg=skinGradient(c,12,-39,24,42);c.beginPath();c.moveTo(-12,7);c.bezierCurveTo(-20,0,-13,-11,-11,-20);c.quadraticCurveTo(-10,-39,-6,-56);c.bezierCurveTo(-8,-69,1,-85,10,-81);c.quadraticCurveTo(19,-77,18,-66);c.bezierCurveTo(24,-58,21,-43,19,-34);c.quadraticCurveTo(24,-14,13,3);c.quadraticCurveTo(1,14,-12,7);c.closePath();c.fillStyle=fg;c.fill();c.strokeStyle="#aa7558";c.lineWidth=1.6;c.stroke();
  c.beginPath();c.moveTo(5,-23);c.quadraticCurveTo(-1,-39,5,-55);c.strokeStyle="#bd8869";c.lineWidth=1.5;c.stroke();ellipse(c,10,-74,5,3,"#f6d6b9");c.restore();
  ellipse(c,x,y,5,5,"#397e66");ellipse(c,x,y,2,2,"#fff");
- if(circle){let angle=r*2*Math.PI/4*(r<20?1:-1),cx=x+78,cy=y-39;c.beginPath();c.ellipse(cx,cy,33,43,0,0,Math.PI*2);c.strokeStyle="#a1b9a8";c.lineWidth=2;c.stroke();ellipse(c,cx+33*Math.sin(angle),cy-43*Math.cos(angle),5.5,5.5,"#ba7950");}
+ if(circle){let phase=r*2*Math.PI/4*(r<20?1:-1);c.beginPath();for(let i=0;i<=60;i++){let z=i/60*2*Math.PI,a=.495*Math.sin(z),len=81*(1+.23*.65*Math.cos(z)),xx=x+len*Math.sin(a),yy=y-len*Math.cos(a);if(i===0)c.moveTo(xx,yy);else c.lineTo(xx,yy)}c.strokeStyle="#397e66";c.lineWidth=1.8;c.setLineDash([4,5]);c.stroke();c.setLineDash([]);let len=81*foreshorten;ellipse(c,x+len*Math.sin(a),y-len*Math.cos(a),4.5,4.5,"#ba7950");}
  else{let a0=-Math.PI/2-.55,a1=-Math.PI/2+.55,rad=98;c.beginPath();c.arc(x,y,rad,a0,a1);c.strokeStyle="#9db9a7";c.lineWidth=2;c.stroke();let th=-Math.PI/2+a;ellipse(c,x+rad*Math.cos(th),y+rad*Math.sin(th),5,5,"#397e66");let end=flex.pump>=0?a1:a0,prev=end+(flex.pump>=0?-.13:.13);detailArrow(c,[x+rad*Math.cos(prev),y+rad*Math.sin(prev)],[x+rad*Math.cos(end),y+rad*Math.sin(end)],"#397e66")}
 }
 function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r),ankle=s.exercise==="supineAnkle"||s.exercise==="supinePump";exercisePanel(c,30,145,770,440);exercisePanel(c,820,145,425,440);
