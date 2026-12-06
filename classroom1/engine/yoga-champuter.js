@@ -606,16 +606,77 @@ function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r),ankle=s
 }
 function shavaState(s,t){let r=t-s.start,ph=(s.phases||[]).find(p=>r>=p.at&&r<p.at+p.duration);return {r,action:ph?.action||"rise",local:ph?r-ph.at:0}}
 function imaginedMorning(c,x,y,w,h,r){c.save();c.translate(x,y);let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#d2edf4");g.addColorStop(.6,"#fff0c8");g.addColorStop(1,"#b2cfaa");rect(c,0,0,w,h,15,g);ellipse(c,w*.73,h*.52-20*clamp(r/65,0,1),32,32,"#f4cc75");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,h*.65+i*15);for(let xx=0;xx<=w;xx+=10)c.lineTo(xx,h*.65+i*15+Math.sin(xx/55+i)*20);c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=["#a7c8a6","#82af94","#67947e"][i];c.fill()}for(let i=0;i<3;i++){let xx=45+i*65;rect(c,xx,h*.55,9,65,3,"#80634a");ellipse(c,xx+4,h*.54,24,31,"#649775")}c.restore()}
-function guidedRest(c,s,t){let k=shavaState(s,t),label="";
- if(k.action==="rise"){
-  // Three distinct return-to-activity poses: supported side rest, seated,
-  // then standing. The viewer is encouraged to rise only when ready.
-  exercisePanel(c,110,145,1060,440);if(k.local<7){c.save();c.translate(160,92);c.scale(.75,.75);supineFigure(c,t);c.restore();txt(c,"धीरे उंगलियां हिलाएं · करवट लेने की तैयारी",640,553,24,"#254f3a","bold");}
-  else if(k.local<13){c.save();c.translate(285,270);rect(c,0,120,710,90,18,"#51857a");let body=[210,112],hip=[365,148],knee=[440,90],ank=[510,158];line(c,body,hip,shirt,64);line(c,hip,knee,shorts,35);line(c,knee,ank,skin,20);line(c,body,[240,168],skin,17);line(c,[240,168],[305,174],skin,15);profileHead(c,[155,107],Math.PI/2,"",t,false);c.restore();txt(c,"करवट लें · धीरे सहारा लें",640,554,24,"#254f3a","bold")}
-  else if(k.local<20){let q=blend(seated,seated,0);c.save();c.translate(128,-15);c.scale(.8,.9);figure(c,q,s,t,false);c.restore();txt(c,"बैठकर संतुलन संभालें",640,555,24,"#254f3a","bold")}
-  else{let q=blend(stand,prayer,wave(k.local-20,6));c.save();c.translate(128,30);c.scale(.8,.87);figure(c,q,s,t,false);c.restore();txt(c,"आज का दिन आनंदमय हो!",640,555,25,"#254f3a","bold")}
-  return "धीरे उठें · ताजगी और ऊर्जा के साथ दिन शुरू करें";
+
+function recoveryState(local){
+ const frames=[
+  {t:0,h:[0,-38],lean:-90,feet:[[137,-9],[137,-9]],hands:[[-45,-12],[-35,-12]],roll:0},
+  {t:4,h:[0,-38],lean:-90,feet:[[137,-9],[137,-9]],hands:[[-45,-12],[-35,-12]],roll:0},
+  {t:8,h:[0,-38],lean:-90,feet:[[76,-9],[82,-9]],hands:[[-65,-13],[-50,-13]],roll:1},
+  {t:11,h:[0,-35],lean:-69,feet:[[75,-9],[81,-9]],hands:[[-82,-9],[-54,-9]],roll:1},
+  {t:15,h:[0,-30],lean:-35,feet:[[75,-9],[81,-9]],hands:[[-82,-9],[-54,-9]],roll:1},
+  {t:18,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
+  {t:23,h:[0,-23],lean:-5,feet:[[77,-9],[85,-9]],hands:[[32,-75],[46,-70]],roll:1},
+  {t:27,h:[-5,-66],lean:49,feet:[[-75,-9],[-57,-9]],hands:[[111,-9],[125,-9]],roll:1},
+  {t:31,h:[5,-91],lean:22,feet:[[82,-9],[-60,-9]],hands:[[123,-145],[133,-145]],roll:1},
+  {t:35,h:[34,-143],lean:4,feet:[[37,-9],[28,-9]],hands:[[123,-145],[133,-145]],roll:1},
+  {t:37,h:[34,-143],lean:0,feet:[[37,-9],[28,-9]],hands:[[67,-155],[82,-155]],roll:1},
+  {t:40,h:[34,-143],lean:0,feet:[[37,-9],[28,-9]],hands:[[67,-155],[82,-155]],roll:1}
+ ];
+ let r=clamp(local,0,40),i=0;while(i<frames.length-2&&r>=frames[i+1].t)i++;
+ let a=frames[i],b=frames[i+1],q=ease(clamp((r-a.t)/(b.t-a.t),0,1)),v=(p,z)=>p.map((x,j)=>mix(x,z[j],q));
+ let h=v(a.h,b.h),lean=mix(a.lean,b.lean,q),theta=lean*Math.PI/180,n=[h[0]+128*Math.sin(theta),h[1]-128*Math.cos(theta)],head=[n[0]+48*Math.sin(theta),n[1]-48*Math.cos(theta)],roll=mix(a.roll,b.roll,q);
+ const limbs=[];for(let j=0;j<2;j++){
+  let root=[h[0]+(j?5:-5),h[1]],sh=[n[0]+(j?5:-5),n[1]+3],ank=v(a.feet[j],b.feet[j]),hand=v(a.hands[j],b.hands[j]);
+  // Equal-length segments, fixed support targets; choose the knee bend
+  // toward the raised/forward side. Clamp all targets inside reach.
+  let L=ik(root,ank,72,72,1),A=ik(sh,hand,65,65,-1);
+  limbs.push({root,sh,knee:L.joint,ank:L.end,el:A.joint,hand:A.end,far:j===1});
  }
+ return {r,h,n,head,theta,roll,limbs,phase:r<4?0:r<11?1:r<18?2:r<23?3:r<31?4:r<35?5:6};
+}
+function recoveryFigure(c,m,t){
+ let {h,n,head,theta,roll}=m;const colFar="#b98669",sc=1.03;
+ // One continuous mat, floor and body scale for all phases.
+ rect(c,168,543,820,13,6,"#51857a");line(c,[150,556],[1100,556],"#a4b8a7",2);
+ // Stable support is always present, not teleported in for the stand.
+ let x=640+128*sc,y=543-145*sc;
+ rect(c,x+18,y,14,543-y,4,"#789086");rect(c,x+4,539,45,5,2,"#60776d");rect(c,x-18,y-5,55,11,5,"#6b897f","#4b695c");
+ c.save();c.translate(640,543);c.scale(sc,sc);
+ // Depth separation of anatomical limbs during the roll. Visible both
+ // before and after the roll, even at equal sagittal coordinates.
+ const sep=mix(22,11,roll);
+ function P(p,far){return [p[0]+(far?sep:-sep)*.40,p[1]+(far?-sep*.42:sep*.30)]}
+ function leg(l){let far=l.far,a=P(l.root,far),b=P(l.knee,far),d=P(l.ank,far),g=far?colFar:skinGradient(c,b[0],b[1],20,45);
+  taperedLimb(c,a,b,17,11,far?"#263547":shorts,"#263547");taperedLimb(c,b,d,10.5,6,g);ellipse(c,b[0],b[1],8,8,g);
+  // Bare foot points forward, attached at the ankle, sole kept at floor.
+  c.save();c.translate(...d);let tilt=clamp((d[1]+10)/100,-.6,0);c.rotate(tilt);let fg=far?colFar:skinGradient(c,12,0,20,12);c.beginPath();c.moveTo(-8,4);c.quadraticCurveTo(-12,-6,-4,-10);c.quadraticCurveTo(5,-11,8,-5);c.lineTo(21,-4);c.quadraticCurveTo(28,-2,25,4);c.quadraticCurveTo(10,8,-8,4);c.closePath();c.fillStyle=fg;c.fill();c.strokeStyle="#ad795d";c.lineWidth=1;c.stroke();c.restore();
+ }
+ function arm(l){let a=P(l.sh,l.far),b=P(l.el,l.far),d=P(l.hand,l.far),g=l.far?colFar:skinGradient(c,b[0],b[1],20,40);
+ taperedLimb(c,a,b,10.5,7.5,g);taperedLimb(c,b,d,7.5,5,g);drawHand(c,d,handAngle(b,d),m.phase===0?"relaxed":"open",l.far?-1:1,l.far?colFar:skin,.12,.76)}
+ leg(m.limbs[1]);arm(m.limbs[1]);leg(m.limbs[0]);
+ // A tapered continuous shirt and visible neck, aligned with torso.
+ c.save();c.translate(...n);c.rotate(theta);let g=c.createLinearGradient(-31,0,31,0);g.addColorStop(0,"#08658f");g.addColorStop(.5,"#269ac2");g.addColorStop(1,"#075e88");
+ rect(c,-10,-15,20,24,7,skin);
+ c.beginPath();c.moveTo(-13,-4);c.quadraticCurveTo(-34,-4,-34,24);c.lineTo(-26,109);c.lineTo(-27,132);c.quadraticCurveTo(0,142,27,132);c.lineTo(26,109);c.lineTo(34,24);c.quadraticCurveTo(34,-4,13,-4);c.closePath();c.fillStyle=g;c.fill();c.strokeStyle="#075b80";c.lineWidth=1;c.stroke();txt(c,"Champuter",0,59,10,"white","bold");c.restore();
+ // Head faces upward when supine; then rolls toward viewer and turns
+ // forward with the torso. Never rotate it independently upside-down.
+ c.save();c.translate(...head);c.scale(.77,.77);
+ if(m.r<4)profileHead(c,[0,0],theta,"rest",t,false);else if(m.r<11)drawHead(c,[0,0],theta,"",t,false,mix(.8,0,roll),0);else if(m.r<37)profileHead(c,[0,0],theta,"",t,false);else drawHead(c,[0,0],0,"",t,false);
+ c.restore();arm(m.limbs[0]);c.restore();
+}
+function recoveryStage(c,k,t){
+ exercisePanel(c,110,145,1060,440);
+ let m=recoveryState(k.local),names=["श्वास सहज · उंगलियां हिलाएं","घुटने मोड़ें · करवट लें","हाथों का सहारा लेकर बैठें","बैठकर थोड़ा ठहरें","सहारे के पास धीरे घुटनों के बल आएं","सहारा लेकर धीरे खड़े हों","ताजगी और ऊर्जा के साथ दिन शुरू करें"];
+ let name=names[m.phase];txt(c,name,640,181,25,"#254f3a","bold");
+ recoveryFigure(c,m,t);
+ // Highlight the current step, leaving room around the full-body view.
+ let steps=["जागें","करवट","बैठें","ठहरें","सहारा","उठें","तैयार"];
+ for(let i=0;i<steps.length;i++){let x=158+i*139;rect(c,x,203,128,31,8,i===m.phase?"#397e66":"#e5eee5");txt(c,steps[i],x+64,224,16,i===m.phase?"white":"#496957","bold")}
+ return name+" · अपनी सुविधा से";
+}
+
+function guidedRest(c,s,t){let k=shavaState(s,t),label="";
+ if(k.action==="rise")return recoveryStage(c,k,t);
  polishedSupine(c,supineState("rest",0),t,{x:38,y:240,w:720,h:276});exercisePanel(c,775,145,470,440);
  let title={settle:"शांत होकर लेटें",breath:"आती-जाती श्वास",body:"पूरे शरीर का विश्राम",imagine:"एक सुंदर सुबह की कल्पना",gratitude:"आभार और आत्मविश्वास"}[k.action]||"शांति";txt(c,title,1010,193,23,"#254f3a","bold");
  if(k.action==="imagine"||k.action==="gratitude"){imaginedMorning(c,800,220,420,255,k.local);txt(c,k.action==="imagine"?"आने वाले दिन को सहजता से देखें":"आज के लिए एक सुंदर संकल्प",1010,520,21,"#254f3a","bold");label=k.action==="imagine"?"शांत सुबह · आने वाला सुंदर दिन":"आभार महसूस करें · आत्मविश्वास रखें"}
