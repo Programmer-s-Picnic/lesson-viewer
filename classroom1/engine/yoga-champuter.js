@@ -611,7 +611,7 @@ function ankleFoot(c,x,y,angle,side,scale=1,pitch=0,kind="none",r=0){
 function polishedSupine(c,m,t,box={x:50,y:232,w:725,h:286}){
  let {x,y,w,h}=box,scale=Math.min(w/465,h/190),cx=x+w*.47,cy=y+h*.5;
  let P=([a,b,z=0])=>[cx+(b+z*.52)*scale,cy-(a+z*.10)*scale];
- let B=([a,b])=>P([a,b,0]);let g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,"#75aa9b");g.addColorStop(1,"#386b63");rect(c,x,y,w,h,20,g);rect(c,x+7,y+7,w-14,h-14,15,null,"#a4c7b4");ellipse(c,cx+8,cy+5,w*.43,h*.35,"#254a4530");
+ let B=([a,b])=>P([a,b,0]);let g=c.createLinearGradient(x,y,x+w,y+h);let night=box.theme==="night";g.addColorStop(0,night?"#537f86":"#75aa9b");g.addColorStop(1,night?"#315360":"#386b63");rect(c,x,y,w,h,20,g);rect(c,x+7,y+7,w-14,h-14,15,null,night?"#7da1a3":"#a4c7b4");ellipse(c,cx+8,cy+5,w*.43,h*.35,"#254a4530");
  for(let side of [-1,1]){let a=B([side*37,-90]),b=B([side*59,-35]),d=B([side*69,16]),sc=scale/1.55,g=skinGradient(c,(a[0]+d[0])/2,(a[1]+d[1])/2,32,18);
  taperedLimb(c,a,b,12*sc,8.2*sc,g);taperedLimb(c,b,d,8.2*sc,5.5*sc,g);drawHand(c,d,handAngle(b,d),"relaxed",side,skin,.16,.92*sc)}
  // Tapered shirt, continuous shoulder-to-pelvis silhouette. Neck joins
@@ -828,6 +828,8 @@ function raiseStage(c,s,t,speaking){
  timer(c,t);txt(c,s.title,780,68,33,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,110,637,1060,58,19,"#fffffff0");txt(c,status+" · घुटने सहज · शरीर सीधा",640,675,26,"#254f3a","bold");
 }
 
+// Shared current Champuter resting pose for the Yoga Nidra studio.
+window.drawChamputerResting=function(c,t,box){polishedSupine(c,supineState("rest",0),t,box)};
 window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");mobilityFigure(c,m,t,speaking);mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit")chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
 jokeBoard(c,s,t);figure(c,p,s,t,speaking);handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 })();
