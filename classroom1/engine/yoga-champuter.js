@@ -830,6 +830,30 @@ function raiseStage(c,s,t,speaking){
 
 // Shared current Champuter resting pose for the Yoga Nidra studio.
 window.drawChamputerResting=function(c,t,box){polishedSupine(c,supineState("rest",0),t,box)};
+
+// Focus anchors share the exact projection and anatomical geometry used
+// by polishedSupine. Anatomical right is below the screen centre.
+window.champuterRestFocus=function(box,key){
+ let sc=Math.min(box.w/465,box.h/190),cx=box.x+box.w*.47,cy=box.y+box.h*.5;
+ let B=(a,b,rx,ry)=>[cx+b*sc,cy-a*sc,rx*sc,ry*sc];
+ let fixed={wholeBody:[0,13,190,85],head:[0,-144,40,36],crown:[0,-178,14,22],forehead:[0,-162,13,23],brows:[0,-155,8,24],eyes:[0,-143,9,25],ears:[0,-142,13,37],cheeks:[0,-132,12,24],nose:[0,-135,10,10],lips:[0,-122,7,12],jaw:[0,-116,10,24],tongue:[0,-122,7,12],neck:[0,-110,15,15],throat:[0,-108,12,14],chest:[0,-68,36,37],abdomen:[0,-18,30,31],torso:[0,-33,70,40],back:[0,-30,74,40],lowerBack:[0,15,28,33],upperBack:[0,-70,38,40],bothHands:[0,29,23,84],bothLegs:[0,116,77,36],bothArms:[0,-35,61,82]};
+ if(fixed[key])return B(...fixed[key]);
+ let side=key.startsWith("right")?-1:key.startsWith("left")?1:0;if(!side)return null;let k=key.slice(side<0?5:4);
+ let map={Shoulder:[37,-90,15,16],UpperArm:[48,-62,30,12],Elbow:[59,-35,11,11],Forearm:[64,-10,27,9],Wrist:[69,16,10,8],Palm:[72,24,15,12],Hand:[72,26,25,15],Armpit:[37,-65,13,12],Waist:[32,0,22,12],Hip:[25,46,16,17],Thigh:[25,79,35,18],Knee:[25,111,12,13],Calf:[25,143,35,12],Ankle:[25,176,10,10],Heel:[25,176,8,8],Foot:[25,191,20,13],Toes:[25,199,10,13],Leg:[25,125,80,19],Arm:[57,-30,61,23]};
+ let digits=["Index","Middle","Ring","Little"],idx=digits.indexOf(k);
+ if(k==="Thumb"||idx>=0){
+  const a=[cx-35*sc,cy-side*59*sc],w=[cx+16*sc,cy-side*69*sc],ang=handAngle(a,w),g=handGeometry("relaxed",side,.16),q=k==="Thumb"?g.thumb[2]:g.fingers[idx][2],scale=.92*sc/1.55;
+  let d=localToWorld(q.map(x=>x*scale),w,ang);return [...d,7*sc,7*sc];
+ }
+ if(k.startsWith("Toe")&&k!=="Toes"){let i=Number(k.slice(3))-1;if(i>=0&&i<5){let a=-17+i*8.7,b=-55+i*2.6-[22,19,16,13,10][i],q=.52*sc/1.55;return [cx+176*sc-b*q,cy-side*25*sc+a*side*q,5*sc,5*sc]}}
+ if(map[k]){let [a,b,rx,ry]=map[k];return B(side*a,b,rx,ry)}return null;
+};
+window.drawChamputerNidraAwake=function(c,t,progress){
+ // Reuse the current unassisted recovery rig, stopping at the seated
+ // stage. No chair, support rail or standing instruction in Yoga Nidra.
+ recoveryFigure(c,recoveryState(clamp(progress,0,1)*18),t);
+};
+
 window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");mobilityFigure(c,m,t,speaking);mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit")chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
 jokeBoard(c,s,t);figure(c,p,s,t,speaking);handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 })();
