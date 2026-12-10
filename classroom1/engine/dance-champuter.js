@@ -1,6 +1,6 @@
 /* Standalone dance renderer, reusing current Champuter drawing primitives. */
 (function(){
-const skin="#d6a17e",face="#e6b590",shirt="#0879a8",shorts="#334155",hair="#353e49";
+const skin="#d6a17e",face="#e6b590",shirt="#0879a8",shorts="#b9a17a",hair="#353e49";
 const mix=(a,b,k)=>a+(b-a)*k, wave=(t,p=6)=>(1-Math.cos(t/p*Math.PI*2))/2, ease=x=>x*x*(3-2*x);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function line(c,a,b,col,w){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineWidth=w;c.strokeStyle=col;c.lineCap="round";c.stroke()}
@@ -54,17 +54,18 @@ function skinGradient(c,x,y,w,h){let g=c.createLinearGradient(x-w,y-h,x+w,y+h);g
 function taperedLimb(c,a,b,wa,wb,col,edge="#ad795d"){let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,n=[-dy/d,dx/d];c.beginPath();c.moveTo(a[0]+n[0]*wa,a[1]+n[1]*wa);c.quadraticCurveTo((a[0]+b[0])/2+n[0]*(wa+wb)*.54,(a[1]+b[1])/2+n[1]*(wa+wb)*.54,b[0]+n[0]*wb,b[1]+n[1]*wb);c.quadraticCurveTo(b[0]+dx/d*wb,b[1]+dy/d*wb,b[0]-n[0]*wb,b[1]-n[1]*wb);c.quadraticCurveTo((a[0]+b[0])/2-n[0]*(wa+wb)*.54,(a[1]+b[1])/2-n[1]*(wa+wb)*.54,a[0]-n[0]*wa,a[1]-n[1]*wa);c.quadraticCurveTo(a[0]-dx/d*wa,a[1]-dy/d*wa,a[0]+n[0]*wa,a[1]+n[1]*wa);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=edge;c.lineWidth=1.15;c.stroke()}
 
 const TAU=2*Math.PI,H=[[-32,0,0],[32,0,0]],lerp=(a,b,q)=>a.map((x,i)=>mix(x,b[i],q));
-const names={clap:"ताली",tap:"पैर टैप",march:"मार्च",side:"साइड स्टेप",forward:"आगे–पीछे",heel:"एड़ी–पंजा",v:"वी स्टेप",cross:"क्रॉस स्टेप",swing:"हाथ स्विंग",clapSide:"स्टेप और ताली",shoulder:"कंधे",wrist:"कलाई",bhangra:"भांगड़ा",quarter:"चौथाई मोड़",half:"आधा मोड़",turn:"पूरा चक्कर",bollywood:"बॉलीवुड",garba:"गरबा",disco:"डिस्को",cool:"विश्राम"};
+const names={stand:"सुनें",weight:"भार बदलें",clapEvery:"हर बीट पर ताली",armsOnly:"हाथ और ताली",sideTouch:"साइड स्टेप टच",sideTouchClap:"स्टेप टच और ताली",clap:"ताली",tap:"पैर टैप",march:"मार्च",side:"साइड स्टेप",forward:"आगे–पीछे",heel:"एड़ी–पंजा",v:"वी स्टेप",cross:"क्रॉस स्टेप",swing:"हाथ स्विंग",clapSide:"स्टेप और ताली",shoulder:"कंधे",wrist:"कलाई",bhangra:"भांगड़ा",quarter:"चौथाई मोड़",half:"आधा मोड़",turn:"पूरा चक्कर",bollywood:"बॉलीवुड",garba:"गरबा",disco:"डिस्को",cool:"विश्राम"};
 const routine=["clapSide","forward","heel","v","bhangra","garba","turn","disco"];
 const sideSteps=[[0,-88,0],[1,-24,0],[0,-32,0],[1,32,0],[1,88,0],[0,24,0],[1,32,0],[0,-32,0]];
-const patterns={side:sideSteps,forward:[[0,-32,55],[1,32,55],[0,-32,0],[1,32,0],[1,32,-55],[0,-32,-55],[1,32,0],[0,-32,0]],heel:[[0,-32,44],[0,-32,0],[0,-32,-32],[0,-32,0],[1,32,44],[1,32,0],[1,32,-32],[1,32,0]],v:[[0,-75,47],[1,75,47],[0,-32,0],[1,32,0],[1,75,47],[0,-75,47],[1,32,0],[0,-32,0]],cross:[[0,-82,0],[1,-100,-26],[0,-116,0],[1,-52,0],[1,3,0],[0,20,-26],[1,32,0],[0,-32,0]],garba:[[0,-71,25],[1,-15,42],[0,-75,4],[1,-14,4],[1,56,24],[0,-10,42],[1,32,0],[0,-32,0]]};
-function planFor(kind,block){let seq=kind==="routine"?routine:kind==="routineA"?routine.slice(0,4):kind==="routineB"?routine.slice(4):null;return seq?seq[block%seq.length]:kind}
+const touchSteps=[[0,-80,0],[1,-48,0],[1,16,0],[0,-16,0],[0,-80,0],[1,-48,0],[1,16,0],[0,-16,0]];
+const patterns={sideTouch:touchSteps,sideTouchClap:touchSteps,side:sideSteps,forward:[[0,-32,55],[1,32,55],[0,-32,0],[1,32,0],[1,32,-55],[0,-32,-55],[1,32,0],[0,-32,0]],heel:[[0,-32,44],[0,-32,0],[0,-32,-32],[0,-32,0],[1,32,44],[1,32,0],[1,32,-32],[1,32,0]],v:[[0,-75,47],[1,75,47],[0,-32,0],[1,32,0],[1,75,47],[0,-75,47],[1,32,0],[0,-32,0]],cross:[[0,-82,0],[1,-100,-26],[0,-116,0],[1,-52,0],[1,3,0],[0,20,-26],[1,32,0],[0,-32,0]],garba:[[0,-71,25],[1,-15,42],[0,-75,4],[1,-14,4],[1,56,24],[0,-10,42],[1,32,0],[0,-32,0]]};
+function planFor(kind,block){let seq=kind==="beginnerRoutine"?["march","weight","sideTouch","sideTouchClap"]:kind==="routine"?routine:kind==="routineA"?routine.slice(0,4):kind==="routineB"?routine.slice(4):null;return seq?seq[block%seq.length]:kind}
 function framePlan(kind,cycle){
  let turn=["quarter","half","turn"].includes(kind),dir=cycle%2?-1:1,angle=kind==="quarter"?Math.PI/2:kind==="half"?Math.PI:TAU,angles=kind==="turn"?[1/6,2/6,3/6,4/6,5/6,1,1,1]:[.25,.5,.75,1,.75,.5,.25,0],targets;
  if(turn)targets=angles.map((q,i)=>{let j=i%2,theta=dir*angle*q,a=(j===0?-1:1)*32;return [j,a*Math.cos(theta),-a*Math.sin(theta),theta]});
- else if(kind==="clap"||kind==="cool"||kind==="tap"||kind==="march"||kind==="bhangra")targets=Array.from({length:8},(_,i)=>[i%2,...H[i%2]]);
+ else if(["stand","weight","clapEvery","armsOnly","clap","cool","tap","march","bhangra"].includes(kind))targets=Array.from({length:8},(_,i)=>[i%2,...H[i%2]]);
  else targets=patterns[kind]||sideSteps;
- let frames=[{feet:H.map(a=>a.slice()),theta:0}];
+ let frames=[{feet:(["sideTouch","sideTouchClap"].includes(kind)?[[-16,0,0],[16,0,0]]:H).map(a=>a.slice()),theta:0}];
  for(let i=0;i<8;i++){let prev=frames[i],feet=prev.feet.map(a=>a.slice()),a=targets[i],j=a[0],theta=turn?a[3]:0;feet[j]=[a[1],a[2],theta];
  if(turn&&i>=6){j=i===6?0:1;feet=prev.feet.map(a=>a.slice());feet[j]=[H[j][0],0,kind==="turn"?theta:0];}
  frames.push({feet,theta,moving:j});}
@@ -86,12 +87,16 @@ function armTargets(kind,b){
  else if(kind==="bollywood"||kind==="wrist"){x=side*(70+28*s);z=40+20*side*v;h=242+40*side*s;}
  else if(kind==="shoulder"){x=side*78;z=30;h=218+14*side*s;}
  else if(kind==="cool"){x=side*55;z=10;h=156+22*Math.sin(Math.PI*b/4);}
+ if(["stand","weight","sideTouch"].includes(kind)){x=side*(kind==="stand"?55:62);z=12;h=165;}
+ else if(["clapEvery","armsOnly","sideTouchClap"].includes(kind)){let k=Math.pow((1+Math.cos(kind==="clapEvery"?TAU*b:Math.PI*(b-1)))/2,4);x=side*mix(78,8,k);z=mix(20,66,k);h=mix(205,242,k);}
  targets.push([x,z,h]);}return targets;
 }
 function state(scene,time,mirror=false){
  let beat=clamp((time-scene.start)*scene.bpm/60,0,scene.duration*scene.bpm/60-1e-7),block=Math.floor(beat/8),local=beat%8,i=Math.floor(local),f=local-i,q=ease(f),kind=planFor(scene.step,block),frames=framePlan(kind,block),a=frames[i],b=frames[i+1],theta=mix(a.theta,b.theta,q),moving=b.moving;
- const feet=a.feet.map((pt,j)=>{let dest=b.feet[j],moved=j===moving&&(Math.hypot(dest[0]-pt[0],dest[1]-pt[1])>.01||Math.abs(dest[2]-pt[2])>.01),lift=moved?(kind==="heel"?9:kind==="bhangra"?19:15)*Math.sin(Math.PI*q):0;if(j===moving&&["march","tap","bhangra"].includes(kind))lift=Math.max(lift,(kind==="tap"?9:18)*Math.sin(Math.PI*q));return {x:mix(pt[0],dest[0],q),z:mix(pt[1],dest[1],q),yaw:mix(pt[2],dest[2],q),h:lift,moving:j===moving};});
+ const feet=a.feet.map((pt,j)=>{let dest=b.feet[j],moved=j===moving&&(Math.hypot(dest[0]-pt[0],dest[1]-pt[1])>.01||Math.abs(dest[2]-pt[2])>.01),lift=moved?(kind==="heel"?9:kind==="bhangra"?19:15)*Math.sin(Math.PI*q):0;if(j===moving&&["march","tap","bhangra"].includes(kind))lift=Math.max(lift,(kind==="tap"?9:18)*Math.sin(Math.PI*q));return {x:mix(pt[0],dest[0],q),z:mix(pt[1],dest[1],q),yaw:mix(pt[2],dest[2],q),h:lift,moving:j===moving&&!["stand","weight","clapEvery","armsOnly"].includes(kind)};});
  let support=feet[1-moving],mid=[(feet[0].x+feet[1].x)/2,(feet[0].z+feet[1].z)/2],weight=.58*Math.sin(Math.PI*q),x=mix(mid[0],support.x,weight),z=mix(mid[1],support.z,weight),bob=(1-Math.cos(TAU*local))/2,height=128-(kind==="bhangra"?11:6)*bob;
+ if(kind==="stand"||kind==="clapEvery"||kind==="armsOnly"){x=0;z=0;height=128;}
+ if(kind==="weight"){x=-22*Math.cos(Math.PI*local);z=0;height=126;}
  const local3=(dx,dz,h)=>[x+Math.cos(theta)*dx+Math.sin(theta)*dz,z-Math.sin(theta)*dx+Math.cos(theta)*dz,h];
  for(let j=0;j<2;j++){let root=local3(j?23:-23,0,height),foot=feet[j],d=Math.hypot(root[0]-foot.x,root[1]-foot.z);height=Math.min(height,foot.h+4+Math.sqrt(Math.max(400,143.9*143.9-d*d))-.1);}
  let arms=armTargets(kind,local),previous=block?planFor(scene.step,block-1):kind;if(local<1&&previous!==kind)arms=arms.map((v,j)=>lerp(armTargets(previous,8)[j],v,ease(local)));
@@ -108,7 +113,7 @@ function render(c,scene,time,opts={}){
  let P=([x,z,h])=>[cx+flip*x*scale,base+z*.32-h*scale];
  const ll=m.limbs.slice().sort((a,b)=>a.root[1]-b.root[1]);
  for(let l of ll){let f=l.foot,p=P([f.x,f.z,0]);ellipse(c,p[0],p[1]+4,19,6,"#0a132b88");}
- function leg(l,far){let a=P(l.root),b=P(l.knee),d=P(l.ank),col=far?"#b78568":skin,end=lerp(a,b,.78);taperedLimb(c,a,end,17,13,far?"#263547":shorts,"#263547");taperedLimb(c,end,b,12,10,col);taperedLimb(c,b,d,10,6,col);let f=l.foot,toe=P([f.x+Math.sin(f.yaw)*22,f.z+Math.cos(f.yaw)*22,f.h+3]);line(c,d,toe,"#27384a",14);line(c,[d[0],d[1]+5],[toe[0],toe[1]+5],"#93b5bc",3);}
+ function leg(l,far){let a=P(l.root),b=P(l.knee),d=P(l.ank),col=far?"#b78568":skin,end=lerp(a,b,.78);taperedLimb(c,a,end,17,13,far?"#8d795b":shorts,"#756249");taperedLimb(c,end,b,12,10,col);taperedLimb(c,b,d,10,6,col);let f=l.foot,toe=P([f.x+Math.sin(f.yaw)*22,f.z+Math.cos(f.yaw)*22,f.h+3]);line(c,d,toe,"#27384a",14);line(c,[d[0],d[1]+5],[toe[0],toe[1]+5],"#93b5bc",3);}
  function arm(l,far){let a=P(l.shoulder),b=P(l.elbow),d=P(l.hand),col=far?"#b78568":skin,grad=skinGradient(c,b[0],b[1],25,40);taperedLimb(c,a,b,11,8,far?col:grad);taperedLimb(c,b,d,8,5,far?col:grad);drawHand(c,d,handAngle(b,d)+(m.kind==="wrist"?.25*Math.sin(TAU*m.local):0),"open",l.side*flip,col,.12,.80);}
  leg(ll[0],true);leg(ll[1],false);arm(ll[0],true);
  let sh=P([m.x,m.z,m.height+134]),hip=P([m.x,m.z,m.height]),co=Math.cos(m.theta),si=Math.sin(m.theta),wide=(50+36*Math.abs(co))*scale;
@@ -129,7 +134,7 @@ function render(c,scene,time,opts={}){
  let phase={demo:"देखकर सीखें",count:"गिनती के साथ",music:"संगीत के साथ",performance:"डांस करें!",hook:"चलिए नाचें!",cool:"आराम से समाप्त करें"}[m.phase];
  txt(c,phase,430,112,22,"#f4d49a","bold");txt(c,String(Math.round(scene.bpm*(opts.speed||1)))+" BPM",1060,111,18,"#c2d6df");
  for(let j=0;j<8;j++){let x=330+j*76;rect(c,x,637,61,48,11,j===m.i?"#f1bc66":"#364c63");txt(c,String(j+1),x+30,669,25,j===m.i?"#182c3c":"#e4edf0","bold");}
- let rem=Math.ceil(Math.max(0,1800-time));txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),105,667,29,"#e7f0f5","bold");txt(c,"Phrase "+String(m.block+1),1143,667,18,"#c2d6df");
+ let rem=Math.ceil(Math.max(0,(opts.totalDuration||1800)-time));txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),105,667,29,"#e7f0f5","bold");txt(c,"Phrase "+String(m.block+1),1143,667,18,"#c2d6df");
  return m;
 }
 window.ChamputerDance={state,render,names,planFor,framePlan};
