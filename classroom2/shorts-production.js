@@ -62,7 +62,7 @@ function paint(){
  const boxY=390,boxH=large?(talking?510:380):710,boxW=950,boxX=65;
  round(boxX-5,boxY-5,boxW+10,boxH+10,22,"#48759d");c.save();c.beginPath();c.roundRect(boxX,boxY,boxW,boxH,18);c.clip();
  // Preserve both original animated characters; crop the native classroom, not the figures.
- const cropH=large?(talking?325:260):450,cropW=cropH*boxW/boxH,sy=large?(talking?330:340):220,sx=725-cropW/2;
+ const cropH=large?(talking?390:330):450,cropW=cropH*boxW/boxH,sy=large?240:220,sx=725-cropW/2;
  c.drawImage(native,sx,sy,cropW,cropH,boxX,boxY,boxW,boxH);c.restore();
  const visualY=boxY+boxH+28,visualH=1560-visualY;
  round(65,visualY,950,visualH,24,"#112b45");
@@ -86,7 +86,7 @@ function paint(){
 function syncVoiceSelectors(lang){
  const defaults=STUDIO_PRESETS[lang],voices=globalThis.speechSynthesis?.getVoices()||[];
  for(const [id,role] of [["v2Teacher","teacher"],["v2Anita","female"]]){
-  const el=$(id),chosen=voicesByLang[lang][role]||defaults[role],actual=findStudioVoice(voices,chosen,defaults.lang);
+  const el=$(id),available=voices.filter(v=>v.lang.split("-")[0]===lang),preferred=defaults[role],fallback=studioVoiceChoices(voices,{voice:preferred,lang:defaults.lang,studioRole:role,strict:false})[0],generic=available.find(v=>role==="female"?/female|woman|zira|heera|neerja|swara/i.test(v.name):/male|man|david|ravi|madhur/i.test(v.name)&&!/female/i.test(v.name))||available[role==="female"&&available.length>1?1:0],chosen=voicesByLang[lang][role]||fallback?.name||generic?.name||preferred;
   el.replaceChildren(new Option(defaults[role]+(findStudioVoice(voices,defaults[role],defaults.lang)?" — available":" — preferred"),defaults[role]));
   for(const v of voices.filter(v=>v.lang.split("-")[0]===lang))if(v.name!==defaults[role])el.add(new Option(v.name,v.name));
   if(![...el.options].some(o=>o.value===chosen))el.add(new Option(chosen+" — unavailable",chosen));el.value=chosen;
@@ -102,7 +102,7 @@ function voiceHint(lang){
 }
 function refresh(){
  if(busy)return;
- try{snapshot=getVersion();sceneIndex=0;syncVoiceSelectors(snapshot.lang);$("v2Scene").replaceChildren(...snapshot.v.scenes.map((s,i)=>new Option((i+1)+". "+s.heading,String(i))));$("v2Plan").textContent=snapshot.v.language+" · planned "+snapshot.p.duration+" s · "+snapshot.v.scenes.length+" scenes";player.setProject(makeProject(snapshot));paint()}catch(e){status(e.message)}
+ try{snapshot=getVersion();sceneIndex=0;for(const o of $("v2Language").options)o.disabled=!snapshot.p.versions[o.value];$("v2Language").value=snapshot.lang;syncVoiceSelectors(snapshot.lang);$("v2Scene").replaceChildren(...snapshot.v.scenes.map((s,i)=>new Option((i+1)+". "+s.heading,String(i))));$("v2Plan").textContent=snapshot.v.language+" · planned "+snapshot.p.duration+" s · "+snapshot.v.scenes.length+" scenes";player.setProject(makeProject(snapshot));paint()}catch(e){status(e.message)}
 }
 function loop(){if(!busy)return;elapsed=(performance.now()-started)/1000;paint();$("v2Elapsed").textContent=elapsed.toFixed(1)+" s";
  if(meter){const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);for(const x of samples)peak=Math.max(peak,Math.abs(x));$("v2Level").value=Math.min(1,peak*4)}
@@ -114,7 +114,7 @@ function prepare(){
  snapshot=JSON.parse(JSON.stringify(getVersion()));const lesson=makeProject(snapshot);
  sceneIndex=0;elapsed=0;peak=0;$("v2Level").value=0;player.setProject(lesson);return lesson;
 }
-function checkVoices(){if(!globalThis.speechSynthesis)throw Error("Browser narration is unavailable.");if($("v2Strict").checked){const lang=snapshot.lang,vs=speechSynthesis.getVoices(),locale=STUDIO_PRESETS[lang].lang;if(!findStudioVoice(vs,$("v2Teacher").value,locale)||!findStudioVoice(vs,$("v2Anita").value,locale))throw Error("A required voice is unavailable. Choose installed voices or disable strict mode.")}}
+function checkVoices(){if(!globalThis.speechSynthesis)throw Error("Browser narration is unavailable.");const lang=snapshot.lang,vs=speechSynthesis.getVoices(),locale=STUDIO_PRESETS[lang].lang,strict=$("v2Strict").checked;if(vs.length&&[["v2Teacher","teacher"],["v2Anita","female"]].some(([id,role])=>!studioVoiceChoices(vs,{voice:$(id).value,lang:locale,studioRole:role,strict}).length))throw Error("A narration voice is unavailable. Select an installed "+locale+" voice for each character.")}
 async function preview(only=false){
  if(busy)return;try{const wanted=Number($("v2Scene").value)||0;prepare();checkVoices();setBusy(true);cancelled=false;const AC=window.AudioContext||window.webkitAudioContext;if(AC){tickContext=new AC();await tickContext.resume().catch(()=>{})}if(cancelled)return;started=sceneStart=performance.now();sceneIndex=only?wanted:0;loop();const ok=await player.play(only?{sceneIndex:wanted}:{});if(ok)status("Preview complete · "+elapsed.toFixed(1)+" seconds. "+(player.speechFallbacks.size?"Voice fallback: "+[...player.speechFallbacks].join(", "):""))}catch(e){status("Preview: "+e.message)}finally{cancelAnimationFrame(frame);tickContext?.close().catch(()=>{});tickContext=null;setBusy(false);paint()}
 }
@@ -137,12 +137,12 @@ async function record(){
   if(cancelled)return;sceneIndex=0;started=sceneStart=performance.now();paint();localRec.start(250);loop();const ok=await player.play();if(localRec.state!=="inactive")localRec.stop();const blob=await finished;
   if(cancelled||!ok){status("Recording cancelled; no partial video saved.");return}
   if(!blob.size)throw Error("The recording is empty.");
-  if(peak<.002)throw Error("No audible shared signal detected. Retry with the correct system/tab audio source.");
+  if(peak<.002)throw Error("No audible shared signal detected. Retry using a source that captures speech. On Windows, try Entire Screen with system audio enabled.");
   downloadUrl=URL.createObjectURL(blob);const ext=mime.startsWith("video/mp4")?"mp4":"webm",slug=snapshot.p.config.topic.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"short";
   $("v2Download").href=downloadUrl;$("v2Download").download=slug+"-"+snapshot.lang+"."+ext;$("v2Download").hidden=false;$("v2Playback").src=downloadUrl;$("v2Playback").hidden=false;
   status("Recording complete · "+elapsed.toFixed(1)+" s · "+(blob.size/1048576).toFixed(1)+" MB. Play the recording to confirm narration, then download. "+(player.speechFallbacks.size?"Voice fallback was used.":""));
  }catch(e){player.stop();if(localRec&&localRec.state!=="inactive")localRec.stop();status(cancelled?"Recording cancelled.":"Recording: "+e.message)}
- finally{cancelAnimationFrame(frame);if(finished&&localRec?.state==="inactive")await finished.catch(()=>{});rec=null;shared?.getTracks().forEach(t=>t.stop());videoStream?.getTracks().forEach(t=>t.stop());mix?.destination.stream.getTracks().forEach(t=>t.stop());await mix?.ctx.close().catch(()=>{});shared=null;videoStream=null;mix=null;meter=null;setBusy(false);paint()}
+ finally{cancelAnimationFrame(frame);rec=null;shared?.getTracks().forEach(t=>t.stop());videoStream?.getTracks().forEach(t=>t.stop());mix?.destination.stream.getTracks().forEach(t=>t.stop());await mix?.ctx.close().catch(()=>{});shared=null;videoStream=null;mix=null;meter=null;setBusy(false);paint()}
 }
 $("v2Preview").onclick=()=>preview(false);$("v2PreviewScene").onclick=()=>preview(true);$("v2Record").onclick=record;
 $("v2Stop").onclick=()=>{cancelled=true;player.stop();if(rec&&rec.state!=="inactive")rec.stop();status("Stopping…")};
@@ -151,7 +151,7 @@ $("v2Scene").onchange=()=>{if(!busy){sceneIndex=Number($("v2Scene").value);paint
 $("v2Layout").onchange=$("v2Captions").onchange=()=>paint();
 $("v2Strict").onchange=()=>{if(snapshot)voiceHint(snapshot.lang)};
 $("v2Sample").onchange=async()=>{if(busy||!$("v2Sample").value)return;try{const r=await fetch("shorts/"+$("v2Sample").value+".json",{cache:"no-store"});if(!r.ok)throw Error("Sample not found");api.loadProject(await r.json());refresh();status("Sample loaded. Choose language and preview or record.")}catch(e){status(e.message)}};
-$("v2Refresh").onclick=refresh;
+$("v2Refresh").onclick=refresh;$("v2Language").onchange=()=>api.setLanguage($("v2Language").value);
 window.addEventListener("shorts-factory-change",refresh);globalThis.speechSynthesis?.addEventListener("voiceschanged",()=>{if(!busy&&snapshot)syncVoiceSelectors(snapshot.lang)});
 window.addEventListener("pagehide",()=>{player.stop();shared?.getTracks().forEach(t=>t.stop());if(downloadUrl)URL.revokeObjectURL(downloadUrl)});
 if(globalThis.MediaRecorder&&!MediaRecorder.isTypeSupported("video/mp4")&&!MediaRecorder.isTypeSupported("video/mp4;codecs=avc1.42001f,mp4a.40.2"))$("v2Format").querySelector('option[value="mp4"]').disabled=true;
