@@ -165,7 +165,7 @@ function presentation(canvas,s,project){
   codeRows.forEach((v,i)=>{const y=top+fs+i*lh;if(y>bottom)return;text(c,String(offset+i+1).padStart(2,"0"),38,y,fs*.76,"#809cb0","monospace");text(c,v,112,y,fs,"#e7f3ff","monospace");});
   if(s.outputVisible){const y=available-outputH;rect(c,24,y,W-48,outputH-12,"#203a46",10);text(c,s.outputError?"ERROR":"OUTPUT",44,y+29,20,"#91e5ba");let size=36,outputRows=wrap(c,s.output,W-96,size);while(outputRows.length*(size+4)>outputH-45&&size>16){size--;outputRows=wrap(c,s.output,W-96,size);}outputRows.forEach((v,i)=>text(c,v,44,y+50+size*.72+i*(size+4),size,s.outputError?"#ffb4b4":"#b5f8d3","monospace"));}
  }else{
-  text(c,m.title||"",34,52,31,"#d5f2ff");const lines=wrap(c,m.text||"",W-70,33);lines.forEach((v,i)=>text(c,v,35,104+i*42,33,"#fff"));
+  text(c,m.title||"",34,52,31,"#d5f2ff");let fs=33,lines=wrap(c,m.text||"",W-70,fs);while(fs>14&&lines.length*(fs+9)>available-100){fs--;lines=wrap(c,m.text||"",W-70,fs);}lines.forEach((v,i)=>{if(104+i*(fs+9)<available)text(c,v,35,104+i*(fs+9),fs,"#fff");});
  }
  if(hasCaption){c.fillStyle="#071625";c.fillRect(0,available,W,captionH);rows.forEach((v,i)=>text(c,v,W/2,available+captionSize+8+i*(captionSize+6),captionSize,"#fff","system-ui","center"));}
  c.restore();
@@ -189,8 +189,13 @@ function focusedContent(canvas,s,project,target){
   c.translate((w-bw*fit)/2,(h-bh*fit)/2);c.scale(fit,fit);c.beginPath();c.rect(0,0,bw,bh);c.clip();c.translate(-x,-y);room(c,s);c.restore();return;
  }
  let m=target==="board"?s.boardMaterial:target==="screen"?s.material:null;
- if(target==="output"){m={kind:"text",title:s.outputError?"Program error":"Program output",text:String(s.output||"(No output)")};}
- if(!m||target==="code"){const lines=String(s.code||"").split("\n");m={...(s.material?.kind==="code"?s.material:{}),kind:"code",title:s.material?.title||"Code editor",lineCount:s.material?.lineCount||Math.min(16,Math.max(1,lines.length)),lineStart:s.material?.lineStart||1};}
+ if(target==="output"){
+ const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;let fs=Math.max(12,Math.round(w*.036));const rows=String(s.output||"(No output)").split("\n"),top=h*.17;
+ c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle="#101a2b";c.fillRect(0,0,w,h);c.fillStyle=s.outputError?"#ffb4b4":"#91e5ba";c.font="bold "+Math.round(w*.026)+"px system-ui";c.textAlign="left";c.fillText(s.outputError?"PROGRAM ERROR":"PROGRAM OUTPUT",w*.045,h*.10);
+ while(fs>12){c.font=fs+"px monospace";if(rows.length*fs*1.24<=h*.77&&rows.every(line=>c.measureText(line).width<=w*.90))break;fs--;}
+ c.font=fs+"px monospace";c.textBaseline="top";c.beginPath();c.rect(w*.045,top,w*.91,h*.78);c.clip();rows.forEach((line,i)=>c.fillText(line,w*.045,top+i*fs*1.24));c.restore();return;
+ }
+ if(!m||target==="code"){const lines=String(s.code||"").split("\n");m={...(s.material?.kind==="code"?s.material:{}),kind:"code",title:s.material?.title||"Code editor",lineCount:s.material?.lineCount||Math.min(14,Math.max(1,lines.length-(s.focusView?.page||0)*14)),lineStart:s.material?.lineStart||1+(s.focusView?.page||0)*14};}
  presentation(canvas,{...s,material:m},project);
 }
 export function draw(canvas,s,project){
