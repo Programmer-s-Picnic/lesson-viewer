@@ -246,7 +246,7 @@ function mobilityGuide(c,m,s,t){
  for(let j=0;j<2;j++){let f=m.feet[j];c.save();c.translate(cx+f.x*scale,cy+f.z*scale);c.rotate(-f.yaw);ellipse(c,0,0,10,17,j===0?"#5a8d80":"#ba7950");c.restore()}
  let b=mbBasis(m.theta),a=[cx+m.x*scale,cy+m.z*scale];ellipse(c,a[0],a[1],9,9,"#254f3a");mobilityArrow(c,a,[a[0]+b.forward[0]*42,a[1]+b.forward[1]*42],"#254f3a",3);
  txt(c,turn?(m.sign<0?"दाईं ओर":"बाईं ओर"):walk?(m.phase==="forward"?"आगे चलें":m.phase==="backward"?"पीछे चलें":"ठहरें"):"धीरे वजन बदलें",1060,487,22,"#254f3a","bold");
- txt(c,turn&&m.phase==="turn"?"कदम "+m.step+" / 12":walk&&m.step?"कदम "+m.step+" / 4":"संतुलन बनाए रखें",1060,520,17,"#496957");
+ if(s.display?.repetitionCounter!==false)txt(c,turn&&m.phase==="turn"?"कदम "+m.step+" / 12":walk&&m.step?"कदम "+m.step+" / 4":"संतुलन बनाए रखें",1060,520,17,"#496957");
 }
 
 
@@ -525,7 +525,8 @@ if(s.exercise==="neckTurn"){let i=p.neckPhase;if(i<2)arrow([i===0?24:-24,-72],[i
 c.restore();txt(c,sub,1071,438,18,"#496957","bold");rect(c,935,458,272,10,5,"#dce9db");rect(c,935,458,272*(u/10),10,5,"#659a80");txt(c,s.exercise==="neckResistance"&&u>=2&&u<7?"बाकी "+Math.ceil(7-u)+" सेकंड":"अगला चरण "+Math.ceil(10-u)+" सेकंड",1071,491,16);}
 function jokeBoard(c,s,t){if(s.effect!=="laugh"||!Array.isArray(s.jokes)||!s.jokes.length)return;let span=s.duration/s.jokes.length,i=Math.min(s.jokes.length-1,Math.max(0,Math.floor((t-s.start)/span))),j=s.jokes[i],rel=t-s.start-i*span;function wrap(str,x,y,max,size,color){c.font="bold "+size+"px system-ui,sans-serif";c.fillStyle=color;c.textAlign="left";let row="",yy=y;for(const word of String(str).split(/\s+/)){let next=row?row+" "+word:word;if(row&&c.measureText(next).width>max){c.fillText(row,x,yy);yy+=size*1.45;row=word}else row=next}if(row)c.fillText(row,x,yy);return yy+size*1.45}
 rect(c,26,160,408,365,21,"#fff9e7","#d6b879");txt(c,"हंसी की पाठशाला",230,202,26,"#966027","bold");txt(c,"चुटकुला "+(i+1)+" / "+s.jokes.length,230,234,17,"#816444","bold");let y=wrap(j.question,48,280,360,24,"#253e35");if(rel>=6){line(c,[48,y-10],[408,y-10],"#d6b879",1);wrap(j.answer,48,y+25,360,24,"#a14f21")}else txt(c,"जवाब सोचिए…",230,480,18,"#816444");}
-function timer(c,t){if(c.__yogaMirrorTarget){const raw=c.__yogaMirrorTarget;raw.save();try{raw.translate(298,0);raw.scale(-1,1);timer(raw,t);}finally{raw.restore();}return;}let rem=Math.max(0,Math.ceil(3600-t)),x=83,y=72,r=45;c.save();rect(c,24,17,250,105,20,"#ffffffee");ellipse(c,x,y,r,r,"#f7faf7");for(let i=0;i<60;i++){let a=i*Math.PI/30;line(c,[x+Math.sin(a)*(r-(i%5?5:10)),y-Math.cos(a)*(r-(i%5?5:10))],[x+Math.sin(a)*(r-2),y-Math.cos(a)*(r-2)],"#637b68",i%5?1:2)}let a=rem/60*Math.PI/30,b=rem%60*Math.PI/30;line(c,[x,y],[x+Math.sin(a)*28,y-Math.cos(a)*28],"#254f3a",4);line(c,[x,y],[x+Math.sin(b)*38,y-Math.cos(b)*38],"#c25d3e",2);ellipse(c,x,y,4,4,"#254f3a");txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),194,76,35,"#254f3a","bold");txt(c,"शेष समय",194,99,14);c.restore()}
+let currentDisplay=null;
+function timer(c,t){if(currentDisplay?.sessionCountdown===false&&currentDisplay?.analogClock===false)return;if(c.__yogaMirrorTarget){const raw=c.__yogaMirrorTarget;raw.save();try{raw.translate(298,0);raw.scale(-1,1);timer(raw,t);}finally{raw.restore();}return;}let rem=Math.max(0,Math.ceil(3600-t)),x=83,y=72,r=45;c.save();rect(c,24,17,250,105,20,"#ffffffee");if(currentDisplay?.analogClock!==false){ellipse(c,x,y,r,r,"#f7faf7");for(let i=0;i<60;i++){let a=i*Math.PI/30;line(c,[x+Math.sin(a)*(r-(i%5?5:10)),y-Math.cos(a)*(r-(i%5?5:10))],[x+Math.sin(a)*(r-2),y-Math.cos(a)*(r-2)],"#637b68",i%5?1:2)}let a=rem/60*Math.PI/30,b=rem%60*Math.PI/30;line(c,[x,y],[x+Math.sin(a)*28,y-Math.cos(a)*28],"#254f3a",4);line(c,[x,y],[x+Math.sin(b)*38,y-Math.cos(b)*38],"#c25d3e",2);ellipse(c,x,y,4,4,"#254f3a");}if(currentDisplay?.sessionCountdown!==false){txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),194,76,35,"#254f3a","bold");txt(c,"शेष समय",194,99,14);}c.restore()}
 
 /* Fine-motor, supine mobility and guided relaxation scenes. */
 const detailedKinds=new Set(["fingerLift","wristFlexExtend","faceJaw","seatedAnkleCircle","hamstringStretch","pelvicTilt","fingerFist","fingerSpread","fingerTouch","fingerWrist","toeSpread","toeCurl","toeLift","faceLips","faceCheeks","faceTwitch","faceBlink","faceGaze","faceRoll","supineAnkle","supinePump","supineHeelSlide","supineKneeChest","supineKneeSway","supineButterfly","guidedShavasana"]);
@@ -841,7 +842,7 @@ function raiseStage(c,s,t,speaking){
  ellipse(c,contact[0],contact[1],5,5,"#d58b45");
  txt(c,m.toe?"एड़ी जमीन पर":"पंजा जमीन पर",1032,475,20,"#254f3a","bold");
  let status={rise:m.toe?"पंजे धीरे उठाएं":"एड़ियां धीरे उठाएं",hold:"थोड़ी देर स्थिर रहें",lower:"धीरे नीचे रखें",rest:"सहज विश्राम"}[m.phase];
- txt(c,status,1032,515,19,"#496957");txt(c,"दोहराव "+m.count,1032,550,18,"#254f3a","bold");
+ txt(c,status,1032,515,19,"#496957");if(s.display?.repetitionCounter!==false)txt(c,"दोहराव "+m.count,1032,550,18,"#254f3a","bold");
  timer(c,t);txt(c,s.title,780,68,33,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,110,637,1060,58,19,"#fffffff0");txt(c,status+" · घुटने सहज · शरीर सीधा",640,675,26,"#254f3a","bold");
 }
 
@@ -871,9 +872,13 @@ window.drawChamputerNidraAwake=function(c,t,progress){
  recoveryFigure(c,recoveryState(clamp(progress,0,1)*18),t);
 };
 
-window.drawYogaChamputer=function(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");mobilityFigure(c,m,t,speaking);mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit"||p.chair)chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
-jokeBoard(c,s,t);figure(c,p,s,t,speaking);handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
+function drawYogaArtwork(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit"||p.chair)chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
+jokeBoard(c,s,t);frameCharacter(c,s,()=>figure(c,p,s,t,speaking));if(s.display?.detailGuide!==false){handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);}timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 
+// Optional framing for the regular character and mobility rigs; the dedicated
+// anatomy close-ups and floor stages keep their own safe framing.
+function frameCharacter(c,s,draw){let a=s.camera||{},z=Number.isFinite(a.zoom)?clamp(a.zoom,.75,1.6):1,x=Number.isFinite(a.panX)?clamp(a.panX,-200,200):0,y=Number.isFinite(a.panY)?clamp(a.panY,-150,150):0;c.save();try{c.translate(640+x,400+y);c.scale(z,z);c.translate(-640,-400);draw()}finally{c.restore()}}
+window.drawYogaChamputer=function(c,s,t,speaking){const old=currentDisplay;currentDisplay=s.display||null;try{return drawYogaArtwork(c,s,t,speaking)}finally{currentDisplay=old}};
 // Two native-size 1280x720 views. Reflect geometry, not lettering.
 // The original scene renderer is unchanged and remains available to
 // existing callers, including the separate Yoga Nidra studio.
@@ -926,10 +931,10 @@ function dialogueStage(c,s,t,speaking){
  txt(c,"Champuter",420,620,20,"#254f3a","bold");txt(c,"Anita",850,620,20,"#254f3a","bold");if(cue){rect(c,240,152,800,77,16,"#fffffff2");txt(c,(anita?"अनीता: ":"चमप्यूटर: ")+cue.text,640,194,20,"#254f3a","bold");}
  timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"हास्य · स्वाभाविक मुस्कान",640,673,27,"#254f3a","bold");
 }
-function yogaOverlay(c,s,t,mirrored){let x=mirrored?1280:0,r=clamp(t-s.start,0,s.duration),ph=window.yogaPhase(s,r),labels={rest:"विश्राम",prepare:"तैयारी",practice:"अभ्यास",hipCircle:"कूल्हे से छोटे गोले",goalSelection:"आज का लक्ष्य चुनें",visualization:"अपने लक्ष्य की कल्पना करें",resolveAndSilence:"आज का संकल्प",gradualRecovery:"धीरे वापस आएं",breath:"सहज श्वास",gratitude:"आभार"};c.save();c.translate(x,48);rect(c,20,112,380,28,9,"#fffffff2");rect(c,20,112,380*clamp(r/s.duration,0,1),28,9,"#b8dbc4");txt(c,"अभ्यास शेष "+Math.ceil(Math.max(0,s.duration-r))+" सेकंड",210,132,16,"#254f3a","bold");
-if(ph){let label=ph.label||ph.name||labels[ph.action]||s.title;if(ph.nostril)label=(ph.nostril==="left"?"बायां":"दायां")+" नथुना · "+(ph.action==="inhale"?"श्वास लें":"श्वास छोड़ें");if(ph.leg)label=(ph.leg==="right"?"दायां":"बायां")+" पैर · "+(ph.direction==="clockwise"?"एक दिशा":"विपरीत दिशा");rect(c,895,112,365,102,12,"#fffffff4","#b6cbb8");txt(c,label,1077,137,18,"#254f3a","bold");txt(c,Math.ceil(ph.remaining)+" सेकंड"+(ph.cycle?" · चक्र "+ph.cycle:""),1077,170,24,"#254f3a","bold");rect(c,920,185,315,12,6,"#dce9db");rect(c,920,185,315*clamp(ph.progress,0,1),12,6,"#397e66");}
-if(s.display?.nextTitle)txt(c,"अगला: "+s.display.nextTitle,640,709,14,"#254f3a","bold");
-if(s.movementPlan?.repeatCounter||["chairSit","wallPushup","heelRaise","toeRaise"].includes(s.exercise)){let cycle=s.exercise==="wallPushup"?5:s.exercise==="chairSit"||s.exercise==="heelRaise"||s.exercise==="toeRaise"?6:4;rect(c,20,147,220,33,8,"#fffffff2");txt(c,"प्रदर्शन दोहराव "+Math.floor(r/cycle),130,169,17,"#254f3a","bold");}
+function yogaOverlay(c,s,t,mirrored){let x=mirrored?1280:0,r=clamp(t-s.start,0,s.duration),ph=window.yogaPhase(s,r),labels={rest:"विश्राम",prepare:"तैयारी",practice:"अभ्यास",hipCircle:"कूल्हे से छोटे गोले",goalSelection:"आज का लक्ष्य चुनें",visualization:"अपने लक्ष्य की कल्पना करें",resolveAndSilence:"आज का संकल्प",gradualRecovery:"धीरे वापस आएं",breath:"सहज श्वास",gratitude:"आभार"};let d=s.display||{};c.save();c.translate(x,48);if(d.sceneCountdown!==false||d.progressBar!==false){rect(c,20,112,380,28,9,"#fffffff2");if(d.progressBar!==false)rect(c,20,112,380*clamp(r/s.duration,0,1),28,9,"#b8dbc4");if(d.sceneCountdown!==false)txt(c,"अभ्यास शेष "+Math.ceil(Math.max(0,s.duration-r))+" सेकंड",210,132,16,"#254f3a","bold");}
+if(ph&&(d.phaseCountdown!==false||d.phaseProgressBar!==false)){let label=ph.label||ph.name||labels[ph.action]||s.title;if(ph.nostril)label=(ph.nostril==="left"?"बायां":"दायां")+" नथुना · "+(ph.action==="inhale"?"श्वास लें":"श्वास छोड़ें");if(ph.leg)label=(ph.leg==="right"?"दायां":"बायां")+" पैर · "+(ph.direction==="clockwise"?"एक दिशा":"विपरीत दिशा");rect(c,895,112,365,102,12,"#fffffff4","#b6cbb8");txt(c,label,1077,137,18,"#254f3a","bold");if(d.phaseCountdown!==false)txt(c,Math.ceil(ph.remaining)+" सेकंड"+(ph.cycle?" · चक्र "+ph.cycle:""),1077,170,24,"#254f3a","bold");if(d.phaseProgressBar!==false){rect(c,920,185,315,12,6,"#dce9db");rect(c,920,185,315*clamp(ph.progress,0,1),12,6,"#397e66");}}
+if(d.showNextExercise!==false&&d.nextExercise!==false&&d.nextTitle)txt(c,"अगला: "+d.nextTitle,640,709,14,"#254f3a","bold");
+if(d.repetitionCounter!==false&&(s.movementPlan?.repeatCounter||["chairSit","wallPushup","heelRaise","toeRaise"].includes(s.exercise))){let cycle=s.exercise==="wallPushup"?5:s.exercise==="chairSit"||s.exercise==="heelRaise"||s.exercise==="toeRaise"?6:4;rect(c,20,147,220,33,8,"#fffffff2");txt(c,"प्रदर्शन दोहराव "+Math.floor(r/cycle),130,169,17,"#254f3a","bold");}
 c.restore();}
 function yogaPairPanel(c,s,t,speaking,mirrored){
  c.save();
@@ -942,23 +947,47 @@ function yogaPairPanel(c,s,t,speaking,mirrored){
 }
 window.YogaMirrorLayout={width:pairW,height:pairH,panelWidth:1280,panelHeight:720,header:pairHeader};
 // Single-view morning exercise rendering, with all existing timer overlays.
-window.drawYogaSingle=function(c,s,t,speaking){
+function renderSingle(c,s,t,speaking){
  c.save();try{
-  c.setTransform(1,0,0,1,0,0);
   c.beginPath();c.rect(0,0,1280,720);c.clip();
   window.drawYogaChamputer(c,s,t,speaking);
   c.save();c.translate(0,-48);yogaOverlay(c,s,t,false);c.restore();
  }finally{c.restore();}
-};
-window.drawYogaMirrorPair=function(c,s,t,speaking){
+}
+window.drawYogaSingle=function(c,s,t,speaking){c.save();try{c.setTransform(1,0,0,1,0,0);renderSingle(c,s,t,speaking)}finally{c.restore()}};
+function renderPair(c,s,t,speaking){
  c.save();
  try{
-  c.setTransform(1,0,0,1,0,0);
   yogaPairPanel(c,s,t,speaking,false);
   yogaPairPanel(c,s,t,speaking,true);
   yogaPairHeader(c);
   yogaOverlay(c,s,t,false);yogaOverlay(c,s,t,true);
  }finally{c.restore();}
-};
+}
+window.drawYogaMirrorPair=function(c,s,t,speaking){c.save();try{c.setTransform(1,0,0,1,0,0);renderPair(c,s,t,speaking)}finally{c.restore()}};
 
+const bool=(...values)=>values.find(v=>typeof v==="boolean");
+// Project defaults are inherited; an explicit scene boolean always wins.
+window.resolveYogaDisplay=function(project,s){
+ let p=project?.display||{},d=s?.display||{},m=bool(d.mirror,p.mirror,project?.project?.mirrorLayout?.enabled,false);
+ let out={...p,...d,mirror:m};
+ out.showNextExercise=bool(d.showNextExercise,d.nextExercise,p.showNextExercise,p.nextExercise,true);
+ out.nextExercise=out.showNextExercise;
+ out.sessionCountdown=bool(d.sessionCountdown,d.digitalClock,p.sessionCountdown,p.digitalClock,true);
+ return out;
+};
+// Keep dimensions fixed for the whole export, including mixed-layout sessions.
+// A mixed session retains full native-size individual panels in a wide canvas.
+window.resolveYogaLayout=function(project){
+ const views=(project.scenes||[]).map(s=>window.resolveYogaDisplay(project,s).mirror);
+ const any=views.some(Boolean),all=views.length>0&&views.every(Boolean);
+ return {width:any?2560:1280,height:any?768:720,mode:any?(all?"mirror":"mixed"):"single"};
+};
+window.drawYogaProjectScene=function(c,project,s,t,speaking,layout=window.resolveYogaLayout(project)){
+ const display=window.resolveYogaDisplay(project,s),i=project.scenes.indexOf(s),next=project.scenes[i+1];
+ if(!display.nextTitle&&next)display.nextTitle=next.title;
+ const scene={...s,display,camera:{...project.camera,...s.camera}};
+ const w=display.mirror?2560:1280,h=display.mirror?768:720,scale=Math.min(layout.width/w,layout.height/h);
+ c.save();try{c.setTransform(1,0,0,1,0,0);c.fillStyle="#172c24";c.fillRect(0,0,layout.width,layout.height);c.translate((layout.width-w*scale)/2,(layout.height-h*scale)/2);c.scale(scale,scale);if(display.mirror)renderPair(c,scene,t,speaking);else renderSingle(c,scene,t,speaking)}finally{c.restore()}
+};
 })();
