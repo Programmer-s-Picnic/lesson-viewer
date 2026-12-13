@@ -48,7 +48,7 @@ export function executePython(a,p,signal,onStatus=()=>{},WorkerType=globalThis.W
   const abort=()=>finish(new DOMException("Stopped","AbortError"));
   const watchdog=(ms,msg)=>{clearTimeout(timer);timer=setTimeout(()=>finish(Error(a.id+": "+msg)),ms);};
   try{
-   worker=new WorkerType(new URL("../../python-starter/editor/super/judge-worker.js?v=classroom23",import.meta.url));
+   worker=new WorkerType(new URL("../../python-starter/editor/super/judge-worker.js?v=classroom23-agg1",import.meta.url));
    signal?.addEventListener("abort",abort,{once:true});
    worker.onerror=e=>finish(Error(a.id+": Python worker failed — "+(e.message||"runtime unavailable")));
    worker.onmessage=e=>{
