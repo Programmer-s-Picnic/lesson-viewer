@@ -76,6 +76,9 @@ async function ensurePyodide(ephemeral=false) {
   await py.runPythonAsync(`
 import sys, builtins, io, traceback, json, os, base64
 
+# A Web Worker has no window/document. Set this before pyplot can import.
+os.environ['MPLBACKEND'] = 'Agg'
+
 _PP_PERSIST = '/pp_persist'
 
 def _pp_refresh_persist_paths():
@@ -89,6 +92,14 @@ def _pp_refresh_persist_paths():
         pass
 
 _pp_refresh_persist_paths()
+
+def _pp_prepare_matplotlib():
+    # Pyodide may have an interactive backend configured by default.
+    # Select Agg before user code creates a figure, not during collection.
+    import importlib.util
+    if importlib.util.find_spec('matplotlib') is not None:
+        import matplotlib
+        matplotlib.use('Agg', force=True)
 
 def _pp_collect_matplotlib_plots():
     \"\"\"Return list of data URLs for any open matplotlib figures.\"\"\"
@@ -483,6 +494,7 @@ self.onmessage = async (ev) => {
       }
       // Explicit packages and dependencies are prepared before the execution watchdog.
       if(packages.length)await py.loadPackage(packages);
+      await py.runPythonAsync("_pp_prepare_matplotlib()");
       py.FS.writeFile(PROJECT_DIR+"/main.py",new TextEncoder().encode(msg.source));
       postMessage({type:"CLASSROOM_EXECUTING",id:msg.id});
       py.globals.set("C_SOURCE",msg.source);py.globals.set("C_INPUT",JSON.stringify(msg.stdin||[]));py.globals.set("C_LIMIT",msg.maxEvents);py.globals.set("C_TRACE",msg.trace!==false);
@@ -510,6 +522,7 @@ self.onmessage = async (ev) => {
       } else if (/\b(import\s+numpy|from\s+numpy)\b/.test(code)) {
         try { await py.loadPackage("numpy"); } catch(e) {}
       }
+      await py.runPythonAsync("_pp_prepare_matplotlib()");
       py.globals.set("U_CODE", code);
       py.globals.set("U_STDIN", stdin);
       py.globals.set("U_POLICY_JSON", policy_json);
