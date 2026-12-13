@@ -941,6 +941,15 @@ function yogaPairPanel(c,s,t,speaking,mirrored){
  }finally{c.restore();}
 }
 window.YogaMirrorLayout={width:pairW,height:pairH,panelWidth:1280,panelHeight:720,header:pairHeader};
+// Single-view morning exercise rendering, with all existing timer overlays.
+window.drawYogaSingle=function(c,s,t,speaking){
+ c.save();try{
+  c.setTransform(1,0,0,1,0,0);
+  c.beginPath();c.rect(0,0,1280,720);c.clip();
+  window.drawYogaChamputer(c,s,t,speaking);
+  c.save();c.translate(0,-48);yogaOverlay(c,s,t,false);c.restore();
+ }finally{c.restore();}
+};
 window.drawYogaMirrorPair=function(c,s,t,speaking){
  c.save();
  try{
