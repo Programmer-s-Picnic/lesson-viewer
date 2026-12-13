@@ -872,7 +872,29 @@ window.drawChamputerNidraAwake=function(c,t,progress){
  recoveryFigure(c,recoveryState(clamp(progress,0,1)*18),t);
 };
 
-function drawYogaArtwork(c,s,t,speaking){let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,"#e6f4ed");g.addColorStop(.58,"#f5e9ce");g.addColorStop(1,"#a9c6a3");c.fillStyle=g;c.fillRect(0,0,1280,720);ellipse(c,1080,170,62,62,"#f3ca81");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=["#c3d8ba","#a9c8a5","#86aa86"][i];c.fill()}ellipse(c,640,602,260,22,"#456e5538");if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit"||p.chair)chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
+// JSON-controlled original scenery, shared by single and mirrored views.
+// All scenery is drawn procedurally; no external image or font dependency.
+const yogaBackgrounds={
+ sunrise:{sky:["#a9dff4","#fff1c5","#d6ecc9"],hills:["#d2e6a9","#a7d3a2","#85b68d"],sun:"#ffd27b",water:false,flowers:true,clouds:true},
+ garden:{sky:["#b8e7fa","#fff9df","#d9edce"],hills:["#d7e9b3","#acd6a0","#8cbd83"],sun:"#ffdf92",water:false,flowers:true,clouds:true},
+ meadow:{sky:["#a7d9f5","#fef5d2","#d1e9b0"],hills:["#c6e1a7","#99c98f","#78ad81"],sun:"#ffe19b",water:false,flowers:true,clouds:true},
+ riverside:{sky:["#b6e6f6","#fff3d6","#d5e9ce"],hills:["#d4e7b6","#b2d3af","#8eb6a0"],sun:"#ffd990",water:true,flowers:false,clouds:true},
+ golden:{sky:["#c0e0f2","#ffe8b2","#e0edc7"],hills:["#dce9b8","#b1d2a5","#8ab59a"],sun:"#ffcc72",water:true,flowers:false,clouds:true}
+};
+function yogaScenery(c,s,t){
+ const b=s.background||{},preset=yogaBackgrounds[typeof b==="string"?b:b.style],base=preset||{sky:["#e6f4ed","#f5e9ce","#a9c6a3"],hills:["#c3d8ba","#a9c8a5","#86aa86"],sun:"#f3ca81"},p={...base,...(typeof b==="object"?b:{})};
+ const sky=Array.isArray(p.sky)&&p.sky.length===3?p.sky:base.sky,hills=Array.isArray(p.hills)&&p.hills.length===3?p.hills:base.hills;
+ let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,sky[0]);g.addColorStop(.58,sky[1]);g.addColorStop(1,sky[2]);c.fillStyle=g;c.fillRect(0,0,1280,720);
+ const sunY=Number.isFinite(p.sunY)?clamp(p.sunY,125,260):170;
+ if(preset){for(let i=0;i<5;i++)ellipse(c,1080,sunY,110-i*9,110-i*9,"#ffe7a219");}
+ ellipse(c,1080,sunY,62,62,p.sun||base.sun);
+ if(p.clouds){for(let i=0;i<3;i++){let x=110+i*295+12*Math.sin(t/65+i),y=155+i%2*42;ellipse(c,x,y,58,12,"#ffffff83");ellipse(c,x-18,y-10,25,16,"#ffffff83");ellipse(c,x+14,y-6,32,15,"#ffffff83");}}
+ for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=hills[i];c.fill()}
+ if(p.water){c.beginPath();c.moveTo(0,470);c.bezierCurveTo(260,431,1010,516,1280,450);c.lineTo(1280,533);c.bezierCurveTo(950,567,300,486,0,550);c.closePath();c.fillStyle="#b5e0e6";c.fill();for(let i=0;i<12;i++){let x=(i*113+20)%1280,y=485+17*Math.sin(x/220);line(c,[x,y],[x+35+8*Math.sin(t/4+i),y],"#f9fdfb99",2);}}
+ if(p.flowers){for(let i=0;i<23;i++){let x=i<12?28+i*23:980+(i-12)*25,y=605+(i*37)%85;line(c,[x,y+13],[x,y],"#57895f",2);ellipse(c,x,y,4,4,["#fff0ad","#fff9e7","#f3a8a0"][i%3]);ellipse(c,x,y,1.5,1.5,"#c68d39");}}
+ ellipse(c,640,602,260,22,"#456e5538");
+}
+function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit"||p.chair)chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
 jokeBoard(c,s,t);frameCharacter(c,s,()=>figure(c,p,s,t,speaking));if(s.display?.detailGuide!==false){handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);}timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 
 // Optional framing for the regular character and mobility rigs; the dedicated
@@ -986,7 +1008,7 @@ window.resolveYogaLayout=function(project){
 window.drawYogaProjectScene=function(c,project,s,t,speaking,layout=window.resolveYogaLayout(project)){
  const display=window.resolveYogaDisplay(project,s),i=project.scenes.indexOf(s),next=project.scenes[i+1];
  if(!display.nextTitle&&next)display.nextTitle=next.title;
- const scene={...s,display,sessionDuration:project.project?.duration,camera:{...project.camera,...s.camera}};
+ const scene={...s,display,sessionDuration:project.project?.duration,camera:{...project.camera,...s.camera},background:{...(typeof project.background==='string'?{style:project.background}:project.background),...(typeof s.background==='string'?{style:s.background}:s.background)}};
  const w=display.mirror?2560:1280,h=display.mirror?768:720,scale=Math.min(layout.width/w,layout.height/h);
  c.save();try{c.setTransform(1,0,0,1,0,0);c.fillStyle="#172c24";c.fillRect(0,0,layout.width,layout.height);c.translate((layout.width-w*scale)/2,(layout.height-h*scale)/2);c.scale(scale,scale);if(display.mirror)renderPair(c,scene,t,speaking);else renderSingle(c,scene,t,speaking)}finally{c.restore()}
 };
