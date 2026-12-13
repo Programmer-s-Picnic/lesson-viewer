@@ -1,4 +1,4 @@
-import {pythonRuns,preparePython,runSignature} from "./python-lab.js?v=23";
+import {pythonRuns,preparePython,runSignature} from "./python-lab.js?v=23.1";
 import {openingInfo,PlaybackClock,cloneState,layouts,actionSpeech} from "./production-v22.js?v=23";
 import {focusTarget,readingSeconds,speakerFrame,expressive,pronunciation,BackgroundMusic,validateDiagram} from "./production-v2.js?v=2";
 import {validateAlgorithmStep} from "./algorithm.js?v=voices37";
