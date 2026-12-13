@@ -11,6 +11,7 @@ export function openingInfo(project){
 }
 export function chooseLayout(s,p){
  if(s.branding)return "classroom";
+ if(s.objectives)return s.speaking?"pip":"full";
  const selected=s.layout||p.director?.layout||"auto";
  if(selected!=="auto")return selected;
  if(s.speaking&&s.teachingView==="output"&&s.code)return "split";
@@ -41,7 +42,7 @@ export function estimateAction(a){
 }
 export function timelinePlan(actions){
  let at=0;const rows=[];
- function add(a,start,index){if(a.parallel){a.parallel.forEach(b=>add(b,start,index));return;}const type=a.action,track=type==="speak"?/anita|female|अनीता|अनिता/i.test(a.speaker||a.actor||"")?"Anita":"Champuter":type==="camera"?"Camera":/walk|enter|turn|gesture|face|namashkar/.test(type)?"Movement":"Visuals";rows.push({track,start,duration:estimateAction(a),index,label:type});}
+ function add(a,start,index){if(a.parallel){a.parallel.forEach(b=>add(b,start,index));return;}const type=a.action,track=type==="speak"?/anita|female|अनीता|अनिता/i.test(a.speaker||a.actor||a.segments?.[0]?.speaker||"")?"Anita":"Champuter":type==="camera"?"Camera":/walk|enter|turn|gesture|face|namashkar/.test(type)?"Movement":"Visuals";rows.push({track,start,duration:estimateAction(a),index,label:type});}
  actions.forEach((a,i)=>{add(a,at,i);at+=estimateAction(a);});return {duration:at,rows};
 }
 export function actionSpeech(a){return a.action==="speak"?[a]:a.parallel?.flatMap(actionSpeech)|| (a.narration?actionSpeech(a.narration):[]);}
