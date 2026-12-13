@@ -11,7 +11,7 @@ export function openingInfo(project){
 }
 export function chooseLayout(s,p){
  if(s.branding)return "classroom";
- if(s.objectives)return s.speaking?"pip":"full";
+ if(s.objectives||s.pythonLab)return s.speaking?"pip":"full";
  const selected=s.layout||p.director?.layout||"auto";
  if(selected!=="auto")return selected;
  if(s.speaking&&s.teachingView==="output"&&s.code)return "split";
@@ -37,6 +37,7 @@ export function cloneState(value,memo=new Map()){
 }
 export function estimateAction(a){
  if(a.parallel)return Math.max(0,...a.parallel.map(estimateAction));
+ if(a.action==="pythonRun")return Math.max(1,a.hold??2)+(a.trace===false?0:Math.min(a.maxEvents??250,12)*(a.stepSeconds??1.1));
  if(a.action==="speak"){const segments=a.segments||[a];return Math.max(1,segments.reduce((sum,s)=>sum+String(s.text||"").trim().split(/\s+/).length/2.5+(Number(s.pauseAfter)||0),0)+.8);}
  return Math.max(.15,Number(a.duration??1))+(a.action==="run"?Math.max(1.5,a.hold??2):0);
 }
