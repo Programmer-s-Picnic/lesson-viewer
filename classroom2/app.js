@@ -1,7 +1,7 @@
-import {pythonRuns,preparePython} from "./engine/python-lab.js?v=23";
+import {pythonRuns,preparePython} from "./engine/python-lab.js?v=23.1";
 import {openingInfo,timelinePlan,actionSpeech} from "./engine/production-v22.js?v=23";
 import {directScene} from "./engine/director.js?v=voices37";
-import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices,studioRole} from "./engine/player.js?v=23";
+import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices,studioRole} from "./engine/player.js?v=23.1";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>{[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i));if(i>=0&&i<$("sceneSelect").options.length)$("sceneSelect").value=String(i);if(i>=0)renderTimeline(i);});
 let project,busy=false,recording=null;
