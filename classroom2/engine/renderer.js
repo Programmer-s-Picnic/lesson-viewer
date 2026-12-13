@@ -1,4 +1,5 @@
-import {chooseLayout} from "./production-v22.js?v=22";
+import {drawPythonLab} from "./python-lab-renderer.js?v=23";
+import {chooseLayout} from "./production-v22.js?v=23";
 import {drawDiagramStep} from "./production-v2.js?v=2";
 import {drawAlgorithm} from "./algorithm.js?v=preview36";
 import {drawBrand} from "./branding.js?v=preview36";
@@ -213,6 +214,7 @@ function materialTarget(s){return s.focusView?.target||s.teachingView||(s.materi
 function drawTeaching(canvas,s,p,layout){
  const clean={...s,caption:""};
  if(s.objectives){objectivePanel(canvas,s.objectives);return true;}
+ if(s.pythonLab){drawPythonLab(canvas,s.pythonLab);return true;}
  if(s.diagramStep){drawDiagramStep(canvas,s.diagramStep,"");return true;}
  if(s.algorithm){drawAlgorithm(canvas,clean,p);return true;}
  if(layout==="split"&&s.code&&s.outputVisible){
