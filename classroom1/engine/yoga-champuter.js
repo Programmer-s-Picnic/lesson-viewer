@@ -693,7 +693,7 @@ function supineMotion(c,s,t){let r=t-s.start,m=supineState(s.exercise,r),ankle=s
  return {"supineAnkle":r<20?"टखने छोटे गोले में घुमाएं":"अब विपरीत दिशा में घुमाएं","supinePump":"पंजे अपनी ओर · फिर दूर","supineHeelSlide":"एड़ी सरकाएं · घुटना मोड़ें और सीधा करें","supineKneeChest":"एक घुटना सहज अपनी ओर लाएं","supineKneeSway":"दोनों घुटने धीरे दाएं और बाएं","supineButterfly":"तलवे साथ · घुटने सहज खोलें और पास लाएं"}[s.exercise];
 }
 function shavaState(s,t){let r=t-s.start,ph=(s.phases||[]).find(p=>r>=p.at&&r<p.at+p.duration);return {r,action:ph?.action||s.meditationPhase||"settle",local:ph?r-ph.at:r}}
-function imaginedMorning(c,x,y,w,h,r){c.save();c.translate(x,y);let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#d2edf4");g.addColorStop(.6,"#fff0c8");g.addColorStop(1,"#b2cfaa");rect(c,0,0,w,h,15,g);ellipse(c,w*.73,h*.52-20*clamp(r/65,0,1),32,32,"#f4cc75");for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,h*.65+i*15);for(let xx=0;xx<=w;xx+=10)c.lineTo(xx,h*.65+i*15+Math.sin(xx/55+i)*20);c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=["#a7c8a6","#82af94","#67947e"][i];c.fill()}for(let i=0;i<3;i++){let xx=45+i*65;rect(c,xx,h*.55,9,65,3,"#80634a");ellipse(c,xx+4,h*.54,24,31,"#649775")}c.restore()}
+function imaginedMorning(c,x,y,w,h,r,dawn=null){c.save();c.translate(x,y);let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,dawn?.sky[0]||"#d2edf4");g.addColorStop(.6,dawn?.sky[1]||"#fff0c8");g.addColorStop(1,dawn?.sky[2]||"#b2cfaa");rect(c,0,0,w,h,15,g);if(!dawn||dawn.visible){let radius=Math.min(32,h*.11);ellipse(c,w*.73,dawn?h*clamp(dawn.y/720,.15,.8):h*.52-20*clamp(r/65,0,1),radius,radius,dawn?.sun||"#f4cc75");}for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,h*.65+i*15);for(let xx=0;xx<=w;xx+=10)c.lineTo(xx,h*.65+i*15+Math.sin(xx/55+i)*20);c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=["#a7c8a6","#82af94","#67947e"][i];c.fill()}for(let i=0;i<3;i++){let xx=45+i*65;rect(c,xx,h*.55,9,65,3,"#80634a");ellipse(c,xx+4,h*.54,24,31,"#649775")}c.restore()}
 
 function recoveryState(local){
  const frames=[
@@ -763,10 +763,10 @@ function recoveryStage(c,k,t){
 }
 
 function guidedRest(c,s,t){let k=shavaState(s,t),label="";
- if(k.action==="rise")return recoveryStage(c,k,t);if(k.action==="gradualRecovery"){exercisePanel(c,110,145,1060,440);recoveryFigure(c,recoveryState(Math.min(22,k.local)),t);return "धीरे करवट लें · तैयार हों तो बैठें";}if(["goalSelection","visualization","resolveAndSilence"].includes(k.action)){imaginedMorning(c,110,150,1060,420,k.local);rect(c,270,270,740,140,20,"#ffffffe8");txt(c,k.action==="goalSelection"?"आज मैं क्या हासिल करूंगा?":k.action==="visualization"?"अपने लक्ष्य की ओर पहला कदम":"आज का संकल्प",640,331,35,"#254f3a","bold");txt(c,k.action==="goalSelection"?"एक या दो महत्वपूर्ण लक्ष्य चुनें":k.action==="visualization"?"शांत मन से काम पूरा करने की कल्पना करें":"एक सार्थक कदम · धैर्य और आत्मविश्वास",640,380,22,"#254f3a");return "शांत ध्यान · आज का लक्ष्य";}
+ if(k.action==="rise")return recoveryStage(c,k,t);if(k.action==="gradualRecovery"){exercisePanel(c,110,145,1060,440);recoveryFigure(c,recoveryState(Math.min(22,k.local)),t);return "धीरे करवट लें · तैयार हों तो बैठें";}if(["goalSelection","visualization","resolveAndSilence"].includes(k.action)){imaginedMorning(c,110,150,1060,420,k.local,sunriseState(s,t));rect(c,270,270,740,140,20,"#ffffffe8");txt(c,k.action==="goalSelection"?"आज मैं क्या हासिल करूंगा?":k.action==="visualization"?"अपने लक्ष्य की ओर पहला कदम":"आज का संकल्प",640,331,35,"#254f3a","bold");txt(c,k.action==="goalSelection"?"एक या दो महत्वपूर्ण लक्ष्य चुनें":k.action==="visualization"?"शांत मन से काम पूरा करने की कल्पना करें":"एक सार्थक कदम · धैर्य और आत्मविश्वास",640,380,22,"#254f3a");return "शांत ध्यान · आज का लक्ष्य";}
  polishedSupine(c,supineState("rest",0),t,{x:38,y:240,w:720,h:276});exercisePanel(c,775,145,470,440);
  let title={settle:"शांत होकर लेटें",breath:"आती-जाती श्वास",body:"पूरे शरीर का विश्राम",imagine:"एक सुंदर सुबह की कल्पना",gratitude:"आभार और आत्मविश्वास"}[k.action]||"शांति";txt(c,title,1010,193,23,"#254f3a","bold");
- if(k.action==="imagine"||k.action==="gratitude"){imaginedMorning(c,800,220,420,255,k.local);txt(c,k.action==="imagine"?"आने वाले दिन को सहजता से देखें":"आज के लिए एक सुंदर संकल्प",1010,520,21,"#254f3a","bold");label=k.action==="imagine"?"शांत सुबह · आने वाला सुंदर दिन":"आभार महसूस करें · आत्मविश्वास रखें"}
+ if(k.action==="imagine"||k.action==="gratitude"){imaginedMorning(c,800,220,420,255,k.local,sunriseState(s,t));txt(c,k.action==="imagine"?"आने वाले दिन को सहजता से देखें":"आज के लिए एक सुंदर संकल्प",1010,520,21,"#254f3a","bold");label=k.action==="imagine"?"शांत सुबह · आने वाला सुंदर दिन":"आभार महसूस करें · आत्मविश्वास रखें"}
  else if(k.action==="body"){for(let i=0;i<5;i++){let y=240+i*55,active=Math.min(4,Math.floor(k.local/11));rect(c,815,y,390,43,9,i<=active?"#c8e1d2":"#edf4ed");txt(c,["पैर और घुटने","कूल्हे और पीठ","पेट और छाती","हाथ और कंधे","चेहरा और सिर"][i],1010,y+28,20,"#254f3a",i===active?"bold":"normal")}label="एक-एक अंग को ढीला छोड़ें"}
  else{let q=(1-Math.cos(k.local*2*Math.PI/6))/2;ellipse(c,1010,345,64+34*q,64+34*q,"#cce4d7");ellipse(c,1010,345,40+20*q,40+20*q,"#7daf99");txt(c,"सहज श्वास",1010,352,19,"#214e3e","bold");txt(c,"केवल महसूस करें · लय न थोपें",1010,510,19,"#254f3a");label=k.action==="breath"?"श्वास अंदर आती है · बाहर जाती है":"शरीर को आराम दें · आंखें सहज बंद"}
  return label;
@@ -881,13 +881,26 @@ const yogaBackgrounds={
  riverside:{sky:["#b6e6f6","#fff3d6","#d5e9ce"],hills:["#d4e7b6","#b2d3af","#8eb6a0"],sun:"#ffd990",water:true,flowers:false,clouds:true},
  golden:{sky:["#c0e0f2","#ffe8b2","#e0edc7"],hills:["#dce9b8","#b1d2a5","#8ab59a"],sun:"#ffcc72",water:true,flowers:false,clouds:true}
 };
+// Master-clock sunrise: one continuous sky and sun across every exercise.
+function sunriseState(s,t){
+ const b=s.background||{};if(b.mode!=="timedSunrise")return null;
+ const d=Number.isFinite(s.sessionDuration)&&s.sessionDuration>0?s.sessionDuration:3600,p=clamp(t/d,0,1),cfg=b.sunrise||{},a=clamp(Number.isFinite(cfg.firstVisibleAt)?cfg.firstVisibleAt:d/3,0,d),z=clamp(Number.isFinite(cfg.fullyVisibleAt)?cfg.fullyVisibleAt:d*5/6,a,d);
+ const horizon=440+Math.sin(1080/190)*42,R=62,hidden=horizon+R+10,full=horizon-R-16,final=clamp(Number.isFinite(cfg.endSunY)?cfg.endSunY:170,100,full);
+ const u=clamp((t-a)/Math.max(.001,z-a),0,1),v=clamp((t-z)/Math.max(.001,d-z),0,1);
+ // A disk just tangent to the local ridge at first visibility, then a
+ // continuous rise. No scene-local phase can reset the position.
+ const y=t<a?hidden: t<z?mix(hidden,full,ease(u)):mix(full,final,ease(v));
+ const color=(x,y,k)=>"#"+[1,3,5].map(i=>Math.round(mix(parseInt(x.slice(i,i+2),16),parseInt(y.slice(i,i+2),16),k)).toString(16).padStart(2,"0")).join("");
+ const k=ease(p),blendPalette=(a,b)=>a.map((v,i)=>color(v,b[i],k));
+ return {p,y,visible:t>=a,sky:blendPalette(["#405c88","#e4a68f","#9caa94"],["#a9dff4","#fff3cd","#d8edc9"]),hills:blendPalette(["#8fada4","#70968c","#597f75"],["#d2e6a9","#a7d3a2","#85b68d"]),sun:color("#ffc184","#ffe29b",k),horizon};
+}
 function yogaScenery(c,s,t){
  const b=s.background||{},preset=yogaBackgrounds[typeof b==="string"?b:b.style],base=preset||{sky:["#e6f4ed","#f5e9ce","#a9c6a3"],hills:["#c3d8ba","#a9c8a5","#86aa86"],sun:"#f3ca81"},p={...base,...(typeof b==="object"?b:{})};
- const sky=Array.isArray(p.sky)&&p.sky.length===3?p.sky:base.sky,hills=Array.isArray(p.hills)&&p.hills.length===3?p.hills:base.hills;
+ const dawn=sunriseState(s,t),sky=dawn?.sky||(Array.isArray(p.sky)&&p.sky.length===3?p.sky:base.sky),hills=dawn?.hills||(Array.isArray(p.hills)&&p.hills.length===3?p.hills:base.hills);
  let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,sky[0]);g.addColorStop(.58,sky[1]);g.addColorStop(1,sky[2]);c.fillStyle=g;c.fillRect(0,0,1280,720);
- const sunY=Number.isFinite(p.sunY)?clamp(p.sunY,125,260):170;
- if(preset){for(let i=0;i<5;i++)ellipse(c,1080,sunY,110-i*9,110-i*9,"#ffe7a219");}
- ellipse(c,1080,sunY,62,62,p.sun||base.sun);
+ const sunY=dawn?dawn.y:Number.isFinite(p.sunY)?clamp(p.sunY,125,260):170;
+ if(dawn){let glow=c.createRadialGradient(1080,Math.min(sunY,dawn.horizon),4,1080,Math.min(sunY,dawn.horizon),220);glow.addColorStop(0,"#ffe0a780");glow.addColorStop(1,"#ffe0a700");c.fillStyle=glow;c.fillRect(820,40,460,540);if(dawn.visible)ellipse(c,1080,sunY,62,62,dawn.sun);}
+ else{if(preset){for(let i=0;i<5;i++)ellipse(c,1080,sunY,110-i*9,110-i*9,"#ffe7a219");}ellipse(c,1080,sunY,62,62,p.sun||base.sun);}
  if(p.clouds){for(let i=0;i<3;i++){let x=110+i*295+12*Math.sin(t/65+i),y=155+i%2*42;ellipse(c,x,y,58,12,"#ffffff83");ellipse(c,x-18,y-10,25,16,"#ffffff83");ellipse(c,x+14,y-6,32,15,"#ffffff83");}}
  for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=hills[i];c.fill()}
  if(p.water){c.beginPath();c.moveTo(0,470);c.bezierCurveTo(260,431,1010,516,1280,450);c.lineTo(1280,533);c.bezierCurveTo(950,567,300,486,0,550);c.closePath();c.fillStyle="#b5e0e6";c.fill();for(let i=0;i<12;i++){let x=(i*113+20)%1280,y=485+17*Math.sin(x/220);line(c,[x,y],[x+35+8*Math.sin(t/4+i),y],"#f9fdfb99",2);}}
