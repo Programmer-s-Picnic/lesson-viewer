@@ -1,3 +1,4 @@
+import {drawDiagramStep} from "./production-v2.js?v=2";
 import {drawAlgorithm} from "./algorithm.js?v=preview36";
 import {drawBrand} from "./branding.js?v=preview36";
 import {writingGrip} from "./handwriting.js?v=preview36";
@@ -135,7 +136,7 @@ function material(c,m,s,x,y,w,h,board){
  text(c,m.title||"",x+10,y+20,size,board?"#155c92":"#d5f2ff");
  const bx=x+8,by=y+header,bw=w-16,bh=h-header-8;
  if(m.kind==="image"&&m.image){const im=m.image,scale=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;c.fillStyle="#fff";c.fillRect(bx,by,bw,bh);if(board){const q=m.progress??1;c.beginPath();c.rect(ix,iy,iw*q,ih);c.clip()}c.drawImage(im,ix,iy,iw,ih);}
- else if(m.kind==="code"){const all=String(s.code||"").split("\n"),offset=Math.max(0,Math.min(all.length-1,Number(m.lineStart||1)-1)),rows=all.slice(offset,offset+Math.max(1,Number(m.lineCount||14)));let fs=Math.max(9,Math.min(22,Math.floor((bh-6)/Math.max(1,rows.length)/1.25)));while(fs>8){c.font=fs+"px monospace";if(rows.every(v=>c.measureText(v).width<bw-28))break;fs--;}rows.forEach((v,i)=>{text(c,String(i+1+offset),bx+2,by+fs+i*fs*1.25,fs*.7,"#8396aa","monospace");text(c,v,bx+24,by+fs+i*fs*1.25,fs,"#d5f2ff","monospace")});}
+ else if(m.kind==="code"){const all=String(s.code||m.text||"").split("\n"),offset=Math.max(0,Math.min(all.length-1,Number(m.lineStart||1)-1)),rows=all.slice(offset,offset+Math.max(1,Number(m.lineCount||14)));let fs=Math.max(9,Math.min(22,Math.floor((bh-6)/Math.max(1,rows.length)/1.25)));while(fs>8){c.font=fs+"px monospace";if(rows.every(v=>c.measureText(v).width<bw-28))break;fs--;}rows.forEach((v,i)=>{text(c,String(i+1+offset),bx+2,by+fs+i*fs*1.25,fs*.7,"#8396aa","monospace");text(c,v,bx+24,by+fs+i*fs*1.25,fs,"#d5f2ff","monospace")});}
  else {let fs=24,rows;do{rows=wrap(c,m.text||"",bw-10,fs);if(rows.length*(fs+5)<bh)break;fs--;}while(fs>10);rows.forEach((v,i)=>text(c,v,bx+5,by+fs+i*(fs+5),fs,board?"#155c92":"#d5f2ff"));}
  c.restore();
 }
@@ -170,4 +171,32 @@ function presentation(canvas,s,project){
  c.restore();
 }
 
-export function draw(canvas,s,project){if(s.algorithm&&!s.branding){drawAlgorithm(canvas,s,project);return;}if(s.branding){drawBrand(canvas,s.branding,project,(ctx,x,y,k,p)=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-640,-652);teacher(ctx,{...fresh(),x:640,pose:"namashkar",progress:.3+.35*p,time:s.time});ctx.restore();});return;}if(s.material?.fullScreen&&["screenClose","desk"].includes(s.camera)){presentation(canvas,s,project);return;}const c=canvas.getContext("2d");const depth=s.z||0,k=1-.16*depth,foot=652-77.8*depth,portrait=canvas.height>canvas.width;let frame=s.cameraRect;if(project.teacher?.cameraSafety!==false&&!portrait&&!["boardClose","screenClose"].includes(s.camera)&&s.x>=0){const bounds=[Math.max(0,s.x-82*k),Math.max(0,foot-360*k),Math.min(1280,s.x+82*k),Math.min(720,foot+16)];frame=safeFrame(frame,bounds);if(s.camera==="writing"&&s.x<=655)frame=safeFrame([0,55,850,478.125],bounds);}const [x,y,w,h]=frame; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();const fit=Math.min(canvas.width/w,canvas.height/h);c.fillStyle="#102d4c";c.fillRect(0,0,canvas.width,canvas.height);c.translate((canvas.width-w*fit)/2,(canvas.height-h*fit)/2);c.scale(fit,fit);c.translate(-x,-y);room(c,s);if(project.classroom?.anita){const other=s.otherActor||{x:810};let ox=other.x;if(Math.abs(ox-s.x)<150)ox=s.x>780?650:Math.min(810,s.x+165);teacher(c,{...fresh(),...other,x:ox,actor:s.actor==="anita"?"champuter":"anita",time:s.time,speaking:false,speechClock:null,marker:null,walkPlan:null,pose:"idle",living:!!project.classroom?.livingMotion,listening:s.speaking,lookDirection:Math.sign(s.x-ox)});}teacher(c,{...s,living:!!project.classroom?.livingMotion,lookDirection:project.classroom?.anita?Math.sign((s.otherActor?.x??810)-s.x):0});if(s.seated){rect(c,859,492,366,25,"#805d45",5);rect(c,868,486,350,13,"#ba9270",4);rect(c,924,481,89,12,"#dbe4ec",3);for(let i=0;i<11;i++)line(c,930+i*7,483,930+i*7,490,"#8a9bab",1);ellipse(c,1027,487,12,6,s.runFlash?"#22c55e":"#34485a");}c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
+function drawClassroom(canvas,s,project){if(s.algorithm&&!s.branding){drawAlgorithm(canvas,s,project);return;}if(s.branding){drawBrand(canvas,s.branding,project,(ctx,x,y,k,p)=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-640,-652);teacher(ctx,{...fresh(),x:640,pose:"namashkar",progress:.3+.35*p,time:s.time});ctx.restore();});return;}if(s.material?.fullScreen&&["screenClose","desk"].includes(s.camera)){presentation(canvas,s,project);return;}const c=canvas.getContext("2d");const depth=s.z||0,k=1-.16*depth,foot=652-77.8*depth,portrait=canvas.height>canvas.width;let frame=s.cameraRect;if(project.teacher?.cameraSafety!==false&&!portrait&&!["boardClose","screenClose"].includes(s.camera)&&s.x>=0){const bounds=[Math.max(0,s.x-82*k),Math.max(0,foot-360*k),Math.min(1280,s.x+82*k),Math.min(720,foot+16)];frame=safeFrame(frame,bounds);if(s.camera==="writing"&&s.x<=655)frame=safeFrame([0,55,850,478.125],bounds);}const [x,y,w,h]=frame; c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);c.save();const fit=Math.min(canvas.width/w,canvas.height/h);c.fillStyle="#102d4c";c.fillRect(0,0,canvas.width,canvas.height);c.translate((canvas.width-w*fit)/2,(canvas.height-h*fit)/2);c.scale(fit,fit);c.translate(-x,-y);room(c,s);if(project.classroom?.anita){const other=s.otherActor||{x:810};let ox=other.x;if(Math.abs(ox-s.x)<150)ox=s.x>780?650:Math.min(810,s.x+165);teacher(c,{...fresh(),...other,x:ox,actor:s.actor==="anita"?"champuter":"anita",time:s.time,speaking:false,speechClock:null,marker:null,walkPlan:null,pose:"idle",living:project.classroom?.livingMotion!==false,listening:s.speaking,lookDirection:Math.sign(s.x-ox)});}teacher(c,{...s,living:project.classroom?.livingMotion!==false,lookDirection:project.classroom?.anita?Math.sign((s.otherActor?.x??810)-s.x):0});if(s.seated){rect(c,859,492,366,25,"#805d45",5);rect(c,868,486,350,13,"#ba9270",4);rect(c,924,481,89,12,"#dbe4ec",3);for(let i=0;i<11;i++)line(c,930+i*7,483,930+i*7,490,"#8a9bab",1);ellipse(c,1027,487,12,6,s.runFlash?"#22c55e":"#34485a");}c.restore();const scale=canvas.width/1280;c.save();c.scale(scale,scale);const ch=canvas.height/scale; if(s.message){rect(c,40,55,1200,64,"#075985ed",12);text(c,s.message,640,97,28,"#fff","system-ui","center")}if(s.caption&&project.export?.captions!==false){const size=canvas.height>canvas.width?35:27;const rows=wrap(c,s.caption,1130,size).slice(-4),bh=rows.length*(size+8)+24;rect(c,32,ch-bh-24,1216,bh,"#071625ed",10);rows.forEach((row,i)=>text(c,row,640,ch-bh-24+size+10+i*(size+8),size,"#fff","system-ui","center"))}if(s.message&&s.message.includes("Subscribe")&&!s.material)text(c,"www.learnwithchampak.live",640,ch-10,19,"#075985","system-ui","center");c.restore();}
+
+const focusCanvases=new WeakMap();
+function focusCanvas(canvas){
+ let c=focusCanvases.get(canvas);if(!c){c=document.createElement("canvas");focusCanvases.set(canvas,c);}
+ if(c.width!==canvas.width||c.height!==canvas.height){c.width=canvas.width;c.height=canvas.height;}
+ return c;
+}
+function focusedContent(canvas,s,project,target){
+ if(target==="board"&&!s.boardMaterial){
+  const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  // Crop only the written working region, rather than enlarging the teacher.
+  const [x,y,bw,bh]=[67,330,505,155],fit=Math.min(w*.94/bw,h*.82/bh);
+  c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle="#f4f8fb";c.fillRect(0,0,w,h);
+  c.fillStyle="#155c92";c.font="bold "+Math.round(w*.026)+"px system-ui";c.textAlign="center";c.fillText("WHITEBOARD",w/2,h*.075);
+  c.translate((w-bw*fit)/2,(h-bh*fit)/2);c.scale(fit,fit);c.beginPath();c.rect(0,0,bw,bh);c.clip();c.translate(-x,-y);room(c,s);c.restore();return;
+ }
+ let m=target==="board"?s.boardMaterial:target==="screen"?s.material:null;
+ if(target==="output"){m={kind:"text",title:s.outputError?"Program error":"Program output",text:String(s.output||"(No output)")};}
+ if(!m||target==="code"){const lines=String(s.code||"").split("\n");m={...(s.material?.kind==="code"?s.material:{}),kind:"code",title:s.material?.title||"Code editor",lineCount:s.material?.lineCount||Math.min(16,Math.max(1,lines.length)),lineStart:s.material?.lineStart||1};}
+ presentation(canvas,{...s,material:m},project);
+}
+export function draw(canvas,s,project){
+ if(s.diagramStep&&!s.branding){drawDiagramStep(canvas,s.diagramStep,project.export?.captions===false?"":s.caption||"");return;}
+ drawClassroom(canvas,s,project);
+ if(!s.focusView||s.branding||s.algorithm)return;
+ const {target,progress}=s.focusView,buffer=focusCanvas(canvas);focusedContent(buffer,s,project,target);
+ const c=canvas.getContext("2d");c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=Math.max(0,Math.min(1,progress));c.drawImage(buffer,0,0);c.restore();
+}
