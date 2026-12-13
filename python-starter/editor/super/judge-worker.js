@@ -50,7 +50,7 @@ function clampOut(s) {
   return s;
 }
 
-async function ensurePyodide() {
+async function ensurePyodide(ephemeral=false) {
   if (ready && py) return py;
 
   py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/" });
@@ -60,7 +60,7 @@ async function ensurePyodide() {
     const IDBFS = (py._module && py._module.IDBFS) ? py._module.IDBFS
                  : (FS.filesystems && FS.filesystems.IDBFS) ? FS.filesystems.IDBFS
                  : null;
-    if(IDBFS){
+    if(IDBFS&&!ephemeral){
       if(!FS.analyzePath('/pp_persist').exists) FS.mkdir('/pp_persist');
       FS.mount(IDBFS, {}, '/pp_persist');
       if(!FS.analyzePath(PROJECT_DIR).exists) FS.mkdir(PROJECT_DIR);
@@ -464,6 +464,32 @@ self.onmessage = async (ev) => {
       return;
     }
 
+
+    if(msg.type==="CLASSROOM_INIT"){
+      await ensurePyodide(true);
+      await py.runPythonAsync("\nimport sys, io, builtins, traceback, os, json\nclass _ClassroomLimit(BaseException): pass\nclass _ClassroomOutput(io.StringIO):\n    def write(self, value):\n        if self.tell()+len(value)>16384:\n            raise _ClassroomLimit(\"Output limit reached (16 KiB)\")\n        return super().write(value)\n\ndef _classroom_capture(source, stdin, max_events, trace_enabled):\n    out, err = _ClassroomOutput(), _ClassroomOutput()\n    inputs = iter(stdin)\n    old_input, old_out, old_err, old_trace = builtins.input, sys.stdout, sys.stderr, sys.gettrace()\n    events, scope = [], {\"__name__\":\"__main__\",\"__file__\":\"/pp_files/main.py\"}\n    def read_input(prompt=\"\"):\n        out.write(str(prompt))\n        try: return next(inputs)\n        except StopIteration: raise EOFError(\"No more supplied stdin\")\n    def tracer(frame,event,arg):\n        if not frame.f_code.co_filename.startswith(\"/pp_files/\"): return None\n        if event in (\"line\",\"return\",\"exception\"):\n            if len(events)>=max_events:\n                raise _ClassroomLimit(\"Trace event limit reached\")\n            # line events are BEFORE execution, output is the cumulative prefix.\n            events.append({\"file\":os.path.basename(frame.f_code.co_filename),\n                           \"line\":frame.f_lineno,\"event\":event,\n                           \"variables\":_pp_program_snapshot(frame.f_locals)[:16],\n                           \"stdout\":out.getvalue()})\n        return tracer\n    status, error = \"ok\", \"\"\n    try:\n        builtins.input, sys.stdout, sys.stderr = read_input, out, err\n        if trace_enabled: sys.settrace(tracer)\n        exec(compile(source,\"/pp_files/main.py\",\"exec\"),scope,scope)\n    except _ClassroomLimit as exc:\n        status, error = \"limit\", str(exc)\n    except SystemExit as exc:\n        status, error = (\"ok\",\"\") if exc.code in (0,None) else (\"error\",\"SystemExit: \"+str(exc.code))\n    except BaseException:\n        status, error = \"error\", traceback.format_exc(limit=8)[-8000:]\n    finally:\n        sys.settrace(old_trace)\n        builtins.input, sys.stdout, sys.stderr = old_input, old_out, old_err\n    return {\"status\":status,\"stdout\":out.getvalue(),\"stderr\":err.getvalue(),\"error\":error,\n            \"trace\":events,\"variables\":_pp_program_snapshot(scope)[:16],\n            \"plots\":_pp_collect_matplotlib_plots()[:2] if status==\"ok\" else [],\n            \"tables\":_pp_collect_dataframes(scope)[:3] if status==\"ok\" else []}\n");
+      postMessage({type:"CLASSROOM_READY",id:msg.id});return;
+    }
+    if(msg.type==="CLASSROOM_RUN"){
+      if(!ready||!py)throw Error("Classroom runtime not initialized");
+      const allowed=new Set(["numpy","pandas","matplotlib","scikit-learn","scipy","sympy","pillow"]);
+      const packages=msg.packages||[];
+      if(!Array.isArray(packages)||packages.some(p=>!allowed.has(p)))throw Error("Unsupported classroom package");
+      const files=msg.files||{};
+      for(const [name,data] of Object.entries(files)){
+        if(!/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(name)||name.includes("..")||name==="main.py"||typeof data!=="string")throw Error("Invalid classroom file");
+        py.FS.writeFile(PROJECT_DIR+"/"+name,new TextEncoder().encode(data));
+      }
+      // Explicit packages and dependencies are prepared before the execution watchdog.
+      if(packages.length)await py.loadPackage(packages);
+      postMessage({type:"CLASSROOM_EXECUTING",id:msg.id});
+      py.globals.set("C_SOURCE",msg.source);py.globals.set("C_INPUT",JSON.stringify(msg.stdin||[]));py.globals.set("C_LIMIT",msg.maxEvents);py.globals.set("C_TRACE",msg.trace!==false);
+      const proxy=await py.runPythonAsync("json.dumps(_classroom_capture(C_SOURCE,json.loads(C_INPUT),C_LIMIT,C_TRACE),ensure_ascii=False)");
+      const result=JSON.parse(String(proxy));proxy?.destroy?.();
+      // Bound transferred visuals. Large images are not silently used as fake output.
+      result.plots=(result.plots||[]).filter(x=>typeof x==="string"&&x.length<=4000000);
+      postMessage({type:"CLASSROOM_RESULT",id:msg.id,result});return;
+    }
     if (msg.type === "RUN_ONE") {
       const code = msg.code || "";
       const stdin = msg.stdin || "";
