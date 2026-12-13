@@ -952,7 +952,7 @@ function shoulderRollStage(c,s,t,speaking){
 // Alternating supported low-step taps. The standing foot stays planted;
  // the lifted foot clears the edge before touching the step. No step-up.
 function raisedFootMarchState(s,t){
- const r=clamp(t-s.start,0,s.duration),plan=s.movementPlan||{},prep=3,finish=3,active=Math.max(0,s.duration-prep-finish),period=6,n=Math.floor(active/period),u=clamp(r-prep,0,n*period),i=Math.min(n-1,Math.floor(u/period)),v=u-i*period,side=i%2===0?0:1;
+ const r=clamp(t-s.start,0,s.duration),plan=s.movementPlan||{},prep=3,finish=3,active=Math.max(0,s.duration-prep-finish),period=6,n=Math.floor(active/period),u=clamp(r-prep,0,n*period),i=Math.max(0,Math.min(n-1,Math.floor(u/period))),v=u-i*period,side=i%2===0?0:1;
  const feet=[[-60,0],[-46,0]],base=feet[side]||feet[0],target=[35+(side?7:-7),-39],lift=-58;
  let state=r<prep?"prepare":u>=n*period?"rest":v<1?"lift":v<2?"forward":v<3.5?"tap":v<4.2?"clear":v<5?"return":"lower";
  if(state!=="prepare"&&state!=="rest"){
@@ -967,21 +967,29 @@ function raisedFootMarchState(s,t){
   feet[side]=[x,y];
  }
  const h=[-53,-141],lean=2,nk=neckAt(h,lean),hands=[[22,-203],[29,-203]],p=sideRig(h,lean,feet,hands,0,[-1,-1],"raisedFootMarch");
- return {p,feet,state,side,count:Math.min(n,Math.floor(u/period)),total:n};
+ const showHandSupport=plan.showHandSupport===true;
+ if(!showHandSupport){
+  // Contralateral arm swing follows foot elevation, returning to neutral
+  // before changing sides. Fixed-length upper arms and forearms.
+  const amount=state==="prepare"||state==="rest"?0:clamp(-feet[side][1]/58,0,1),roots=profileRoots(nk,h);
+  for(let k=0;k<2;k++){const forward=k!==side,dir=forward?1:-1,sh=k===0?roots.shL:roots.shR;
+   const angle=dir*23*amount,el=fromAngle(sh,ARM,angle),wr=fromAngle(el,ARM,angle+10+24*amount);
+   if(k===0){p.le=el;p.lw=wr}else{p.re=el;p.rw=wr}
+  }
+ }
+ return {p,feet,state,side,showHandSupport,count:Math.min(n,Math.floor(u/period)),total:n};
 }
 function raisedFootMarchStage(c,s,t,speaking){
  const m=raisedFootMarchState(s,t),side=m.side===0?"दायां":"बायां";
  rect(c,345,590,540,18,9,"#4c8179");
- // Draw a broad, nonslip low step and rigid handrail in the same
- // coordinate system as the instructor, with the seat below knee level.
+ // Low nonslip step; optional handrail only when explicitly requested.
  c.save();c.translate(640,590);c.scale(1.12,1.12);
  rect(c,9,-34,87,34,5,"#547b73","#355b55");rect(c,6,-35,94,9,4,"#91b3a0","#355b55");
  for(let x=13;x<94;x+=9)line(c,[x,-33],[x+3,-33],"#d4e5d6",1.5);
- rect(c,100,-204,8,204,3,"#5b746c");rect(c,91,-5,29,5,2,"#405e55");
- line(c,[18,-204],[104,-204],"#56796a",8);c.restore();
+ if(m.showHandSupport){rect(c,100,-204,8,204,3,"#5b746c");rect(c,91,-5,29,5,2,"#405e55");line(c,[18,-204],[104,-204],"#56796a",8);}c.restore();
  figure(c,m.p,s,t,speaking);
- const names={prepare:"सहारा लें · तैयार हों",lift:side+" घुटना धीरे उठाएं",forward:side+" पैर आगे ले जाएं",tap:side+" पैर हल्के से टिकाएं",clear:side+" पैर उठाएं",return:side+" पैर वापस लाएं",lower:side+" पैर जमीन पर रखें",rest:"दोनों पैर जमीन पर · आराम"};
- if(s.display?.detailGuide!==false){exercisePanel(c,875,230,350,325);txt(c,"बारी बारी से पैर रखें",1050,270,23,"#254f3a","bold");rect(c,930,315,240,72,10,"#e1eee2");txt(c,m.state==="prepare"||m.state==="rest"?"दोनों पैर जमीन पर":side+" पैर",1050,359,26,"#254f3a","bold");if(s.display?.repetitionCounter!==false)txt(c,"पूरे दोहराव "+m.count+" / "+m.total,1050,423,23,"#254f3a","bold");txt(c,"नीचा, स्थिर स्टेप · सहारा लें",1050,475,18,"#496957");txt(c,"ऊपर चढ़ना नहीं है",1050,510,19,"#496957","bold");}
+ const names={prepare:m.showHandSupport?"सहारा लें · तैयार हों":"सीधे खड़े हों · तैयार हों",lift:side+" घुटना धीरे उठाएं",forward:side+" पैर आगे ले जाएं",tap:side+" पैर हल्के से टिकाएं",clear:side+" पैर उठाएं",return:side+" पैर वापस लाएं",lower:side+" पैर जमीन पर रखें",rest:"दोनों पैर जमीन पर · आराम"};
+ if(s.display?.detailGuide!==false){exercisePanel(c,875,230,350,325);txt(c,"बारी बारी से पैर रखें",1050,270,23,"#254f3a","bold");rect(c,930,315,240,72,10,"#e1eee2");txt(c,m.state==="prepare"||m.state==="rest"?"दोनों पैर जमीन पर":side+" पैर",1050,359,26,"#254f3a","bold");if(s.display?.repetitionCounter!==false)txt(c,"पूरे दोहराव "+m.count+" / "+m.total,1050,423,23,"#254f3a","bold");txt(c,m.showHandSupport?"नीचा, स्थिर स्टेप · सहारा लें":"नीचा, स्थिर स्टेप · सहज संतुलन",1050,475,18,"#496957");txt(c,"ऊपर चढ़ना नहीं है",1050,510,19,"#496957","bold");}
  timer(c,t);txt(c,s.title,780,68,32,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,120,637,1040,58,19,"#fffffff0");txt(c,names[m.state],640,675,27,"#254f3a","bold");
 }
 function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(s.exercise==="raisedFootMarch"){raisedFootMarchStage(c,s,t,speaking);return;}if(s.exercise==="shoulderRoll"){shoulderRollStage(c,s,t,speaking);return;}if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=prepareHands(p,s,t);if(p.rigName==="chairSit"||p.chair)chairSitDraw(c);if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
