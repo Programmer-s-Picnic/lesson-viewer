@@ -1,3 +1,4 @@
+import {chooseLayout} from "./production-v22.js?v=22";
 import {drawDiagramStep} from "./production-v2.js?v=2";
 import {drawAlgorithm} from "./algorithm.js?v=preview36";
 import {drawBrand} from "./branding.js?v=preview36";
@@ -198,10 +199,46 @@ function focusedContent(canvas,s,project,target){
  if(!m||target==="code"){const lines=String(s.code||"").split("\n");m={...(s.material?.kind==="code"?s.material:{}),kind:"code",title:s.material?.title||"Code editor",lineCount:s.material?.lineCount||Math.min(14,Math.max(1,lines.length-(s.focusView?.page||0)*14)),lineStart:s.material?.lineStart||1+(s.focusView?.page||0)*14};}
  presentation(canvas,{...s,material:m},project);
 }
+function objectivePanel(canvas,opening){
+ const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height,u=Math.min(w/1280,h/720),pad=w*.07;
+ c.setTransform(1,0,0,1,0,0);const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#10263d");bg.addColorStop(1,"#234e70");c.fillStyle=bg;c.fillRect(0,0,w,h);
+ text(c,"LEARN WITH CHAMPAK",pad,h*.10,Math.max(14,22*u),"#f2d28b");const head=wrap(c,opening.title,w-pad*2,Math.max(24,48*u));head.forEach((v,i)=>text(c,v,pad,h*.21+i*52*u,Math.max(24,48*u),"#fff"));
+ const start=h*.28+(head.length-1)*52*u,available=h-start-h*.10;let fs=Math.max(16,34*u),rows=[];
+ const fit=()=>opening.items.flatMap((item,i)=>wrap(c,(opening.items.length>1?(i+1)+". ":"")+item,w-pad*2,fs));
+ while(fs>13){rows=fit();if(rows.length*fs*1.45<=available)break;fs--;}rows=fit();const limit=Math.max(1,Math.floor(available/(fs*1.45)));if(rows.length>limit){rows=rows.slice(0,limit);rows[limit-1]+=" …";}
+ rows.forEach((v,i)=>text(c,v,pad,start+fs+i*fs*1.45,fs,"#e1eef8"));
+ line(c,pad,h*.92,w-pad,h*.92,"#547998",Math.max(1,u));text(c,"UNDERSTAND  /  VISUALIZE  /  IMPLEMENT",pad,h*.97,Math.max(10,15*u),"#b4cbdc");
+}
+function materialTarget(s){return s.focusView?.target||s.teachingView||(s.material?"screen":s.outputVisible?"output":s.code?"code":s.boardMaterial||s.board.length||s.strokes.length?"board":null);}
+function drawTeaching(canvas,s,p,layout){
+ const clean={...s,caption:""};
+ if(s.objectives){objectivePanel(canvas,s.objectives);return true;}
+ if(s.diagramStep){drawDiagramStep(canvas,s.diagramStep,"");return true;}
+ if(s.algorithm){drawAlgorithm(canvas,clean,p);return true;}
+ if(layout==="split"&&s.code&&s.outputVisible){
+  const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height,portrait=h>w,b=document.createElement("canvas");b.width=portrait?w:Math.round(w*.62);b.height=portrait?Math.round(h*.62):h;
+  focusedContent(b,clean,p,"code");c.setTransform(1,0,0,1,0,0);c.fillStyle="#11263a";c.fillRect(0,0,w,h);c.drawImage(b,0,0);const bx=portrait?0:b.width,by=portrait?b.height:0;b.width=portrait?w:w-bx;b.height=portrait?h-by:h;focusedContent(b,clean,p,"output");c.drawImage(b,bx,by);return true;
+ }
+ const target=materialTarget(s);if(!target)return false;focusedContent(canvas,clean,p,target);return true;
+}
+const panelCanvases=new WeakMap();
+function panelCanvas(canvas,w,h){let b=panelCanvases.get(canvas);if(!b){b=document.createElement("canvas");panelCanvases.set(canvas,b);}w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(b.width!==w)b.width=w;if(b.height!==h)b.height=h;return b;}
+function drawSpeakerPanel(c,s,x,y,w,h){
+ c.save();c.beginPath();c.roundRect(x,y,w,h,12);c.clip();c.fillStyle="#dbeaf5";c.fillRect(x,y,w,h);
+ const k=Math.min(w/195,h/250);c.translate(x+w/2,y+h*.12);c.scale(k,k);c.translate(-640,-300);teacher(c,{...fresh(),actor:s.actor||"champuter",x:640,z:0,pose:"idle",angle:0,speaking:s.speaking,speechClock:s.speechClock,speechGesture:s.speechGesture,time:s.time,living:true});c.restore();
+ c.fillStyle="#173953";c.fillRect(x,y+h-Math.max(24,h*.12),w,Math.max(24,h*.12));text(c,s.actor==="anita"?"Anita":"Champuter",x+w/2,y+h-Math.max(7,h*.028),Math.max(12,Math.min(22,w*.10)),"#fff","system-ui","center");
+}
 export function draw(canvas,s,project){
- if(s.diagramStep&&!s.branding){drawDiagramStep(canvas,s.diagramStep,project.export?.captions===false?"":s.caption||"");return;}
- drawClassroom(canvas,s,project);
- if(!s.focusView||s.branding||s.algorithm)return;
- const {target,progress}=s.focusView,buffer=focusCanvas(canvas);focusedContent(buffer,s,project,target);
- const c=canvas.getContext("2d");c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=Math.max(0,Math.min(1,progress));c.drawImage(buffer,0,0);c.restore();
+ const layout=chooseLayout(s,project);if(s.branding||layout==="classroom"){drawClassroom(canvas,layout==="classroom"&&!s.branding?{...s,algorithm:null,diagramStep:null,material:s.material?{...s.material,fullScreen:false}:null}:s,project);return;}
+ // Reserve the caption and speaker regions before drawing teaching material.
+ // Unlike an overlay, this cannot cover code or diagram nodes.
+ const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height,portrait=h>w,scale=w/1280,fs=Math.max(16,Math.round(27*scale)),caption=project.export?.captions===false?"":s.caption||"",rows=caption?wrap(c,caption,w*.91,fs).slice(-4):[],ch=rows.length?rows.length*(fs+7)+20:0,available=h-ch;
+ const pip=(layout==="pip"||layout==="split"&&s.speaking)&&!s.branding;
+ const pad=Math.max(8,Math.round(w*.012)),side=pip&&!portrait?Math.round(w*.19):0,stack=pip&&portrait?Math.round(available*.22):0;
+ const mw=w-side-(side?pad:0),mh=available-stack-(stack?pad:0);
+ const buffer=panelCanvas(canvas,mw,mh);
+ if(!drawTeaching(buffer,s,project,layout)){drawClassroom(canvas,s,project);return;}
+ c.setTransform(1,0,0,1,0,0);c.fillStyle="#102139";c.fillRect(0,0,w,h);c.drawImage(buffer,0,0,mw,mh);
+ if(pip){if(portrait){const pw=Math.min(w*.48,stack*.95);drawSpeakerPanel(c,s,(w-pw)/2,mh+pad,pw,stack);}else{const ph=Math.min(available*.77,side*1.35);drawSpeakerPanel(c,s,mw+pad,(available-ph)/2,side,ph);}}
+ if(ch){c.fillStyle="#071625";c.fillRect(0,available,w,ch);rows.forEach((v,i)=>text(c,v,w/2,available+fs+8+i*(fs+7),fs,"#fff","system-ui","center"));}
 }
