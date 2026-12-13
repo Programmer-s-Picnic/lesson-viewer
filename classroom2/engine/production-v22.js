@@ -13,7 +13,8 @@ export function chooseLayout(s,p){
  if(s.branding)return "classroom";
  const selected=s.layout||p.director?.layout||"auto";
  if(selected!=="auto")return selected;
- if(s.objectives||s.diagramStep||s.algorithm||s.focusView||s.material?.fullScreen||s.teachingView)return s.speaking?"pip":"full";
+ if(s.speaking&&s.teachingView==="output"&&s.code)return "split";
+ if(s.objectives||s.diagramStep||s.algorithm||s.focusView||s.material?.fullScreen||s.speaking&&s.teachingView)return s.speaking?"pip":"full";
  return "classroom";
 }
 // Logical time excludes pauses and is shared by animation and watchdogs.
