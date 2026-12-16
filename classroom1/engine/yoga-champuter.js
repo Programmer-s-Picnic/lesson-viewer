@@ -322,7 +322,7 @@ if(s.exercise==="seatedLegCircle"||s.exercise==="seatedKneeExtension"){let q=ble
 if(s.exercise==="neckTiltRight"||s.exercise==="neckTiltLeft"||s.exercise==="chinTuck"||s.exercise==="neckRelax"){let q=blend(seated,seated,0),k=wave(r,8);if(s.exercise==="chinTuck")q.pitch=.12*k;else if(s.exercise!=="neckRelax")q.head=(s.exercise==="neckTiltRight"?-.25:.25)*k;return [q,s.title+" · सहज सीमा में"];}
 if(["armSwing","elbowFlex","forearmRotate","scapularRetraction","chestOpen","uprightPosture","shoulderRoll"].includes(s.exercise)){let q=blend(stand,stand,0),k=wave(r,5),a=r*Math.PI/2;for(let side of [-1,1]){let e=side<0?"le":"re",w=side<0?"lw":"rw";switch(s.exercise){case "elbowFlex":q[w]=[side*58,-155-90*k];q[e]=[side*52,-210];break;case "forearmRotate":q[e]=[side*65,-214];q[w]=[side*(100+10*Math.cos(a)),-212+8*Math.sin(a)];break;case "chestOpen":q[e]=[side*(55+38*k),-242];q[w]=[side*(70+95*k),-236];break;case "scapularRetraction":q[e]=[side*(55+25*k),-220];q[w]=[side*(62+22*k),-166];break;case "shoulderRoll":q[e][1]-=8*Math.sin(a);q[w][1]-=8*Math.sin(a);q.n[1]-=3*Math.sin(a);break;case "armSwing":q[w][1]-=75*Math.max(0,side*Math.sin(a));q[e][1]-=32*Math.max(0,side*Math.sin(a));break;}}return [q,s.title+" · श्वास सहज"];}
 if(s.exercise==="crossMarch"||s.exercise==="marchInPlace"){let q=blend(stand,stand,0),u=r%2,k= Math.sin(u*Math.PI),side=k>=0?-1:1,e=Math.abs(Math.sin(r*Math.PI));side=Math.floor(r)%2?-1:1;q.freeLegs=true;q[side<0?"lk":"rk"]=[side*42,-65-30*e];q[side<0?"la":"ra"]=[side*43,-45*e];q[side<0?"rw":"lw"]=[-side*65,-180-60*e];return [q,"विपरीत हाथ और पैर · सहज लय"];}
-if(s.exercise==="naturalBreathing"||s.exercise==="abdominalBreathing"||s.exercise==="breathingPrepare"||s.exercise==="breathingRest"||s.exercise==="rest"||s.exercise==="transitionRest")return [seated,"सहज श्वास · आराम"];
+if(s.exercise==="bhastrika"||s.exercise==="naturalBreathing"||s.exercise==="abdominalBreathing"||s.exercise==="breathingPrepare"||s.exercise==="breathingRest"||s.exercise==="rest"||s.exercise==="transitionRest")return [seated,"सहज श्वास · आराम"];
 if(s.exercise==="chairSit"||title==="बैठना और उठना"){let m=chairSitState(r);return [m.p,m.phase];}
 if(s.exercise==="freeSquat")return [fitnessSquat(r),"कूल्हे पीछे · घुटने मोड़ें · फिर सीधे खड़े हों"];
 if(s.exercise==="standingLegCircle"||s.exercise==="legCircle")return fitnessLegCircle(r,s.movementPlan?.phaseSeconds||15);
@@ -1009,35 +1009,35 @@ function pranayamaCloseup(c,s,t){
  const q=local%8/4;
  let action=active?ph.action:q<1?"inhale":"exhale",progress=active?clamp(ph.progress||0,0,1):q%1;
  let expansion=action==="inhale"?ease(progress):1-ease(progress);if(!active&&!demo)expansion=wave(local,6);
- const k=type==="abdomen_and_nose",n=["finger_placement","finger_placement_repeat","nostril_switch"].includes(type),e=["ear_placement","ear_placement_repeat","mouth_and_face_relaxation"].includes(type),torso=type==="torso_overlay",belly=["hand_on_stomach","abdomen_motion"].includes(type);
- if(!k&&!n&&!e&&!torso&&!belly&&!["face_closeup","face_and_chest"].includes(type))return;
+ const bellows=type==="bhastrika_breath",k=type==="abdomen_and_nose",n=["finger_placement","finger_placement_repeat","nostril_switch"].includes(type),e=["ear_placement","ear_placement_repeat","mouth_and_face_relaxation"].includes(type),torso=type==="torso_overlay",belly=["hand_on_stomach","abdomen_motion"].includes(type);
+ if(!bellows&&!k&&!n&&!e&&!torso&&!belly&&!["face_closeup","face_and_chest"].includes(type))return;
  const green="#287e68",orange="#b65d33",ink="#254f3a";
  let label="",sub="";
  function arrow(a,b,color){line(c,a,b,color,3.5);const h=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const d of [-.52,.52])line(c,b,[b[0]-9*Math.cos(h+d),b[1]-9*Math.sin(h+d)],color,3.5)}
  c.save();try{
  rect(c,18,220,1244,411,22,"#f7fbf7","#aec9b5");
  c.beginPath();c.roundRect(28,230,1224,391,17);c.clip();
- if(belly||k||torso){
-  label=k?"कपालभाति · पेट और नाक":torso?"दीर्घ श्वसन · तीन भाग":"उदर श्वसन · पेट पर हाथ";
+ if(bellows||belly||k||torso){
+  label=bellows?"भस्त्रिका · दोनों दिशाओं में सक्रिय श्वास":k?"कपालभाति · पेट और नाक":torso?"दीर्घ श्वसन · तीन भाग":"उदर श्वसन · पेट पर हाथ";
   let contract=0;
   if(k){const state=kapalState(s,t),u=local%1;
    if(state.practice){contract=state.contract;action=state.exhale?"exhale":"inhale";}
    else if(demo){contract=u<.25?ease(u/.25):1-ease((u-.25)/.75);action=u<.25?"exhale":"inhale";}
    sub=active||demo?(action==="exhale"?"सक्रिय श्वास बाहर":"श्वास अपने आप अंदर"):"सहज श्वास · विश्राम";
-  }else sub=action==="inhale"?"साँस अंदर · पेट सहज फैलता है":"साँस बाहर · पेट वापस आता है";
+  }else if(bellows){sub=active||demo?(action==="inhale"?"सक्रिय श्वास अंदर":"सक्रिय श्वास बाहर"):"सामान्य श्वास · विश्राम";}else sub=action==="inhale"?"साँस अंदर · पेट सहज फैलता है":"साँस बाहर · पेट वापस आता है";
   c.save();c.translate(545,410);c.scale(1.55,1.55);
   const b=k?21-18*contract:5+15*expansion;
   profileHead(c,[0,-57],0,"",t,false);
-  c.beginPath();c.moveTo(-29,-12);c.lineTo(-36,118);c.quadraticCurveTo(2,132,34,118);c.bezierCurveTo(43+b,108,43+b,64,30,28);c.lineTo(26,-12);c.closePath();c.fillStyle=shirt;c.fill();c.strokeStyle="#376b73";c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.moveTo(-29,-12);c.lineTo(-36,118);c.quadraticCurveTo(2,132,34,118);c.bezierCurveTo(43+b,108,43+b,64,30,28);if(bellows)c.quadraticCurveTo(26+9*expansion,4,26,-12);else c.lineTo(26,-12);c.closePath();c.fillStyle=shirt;c.fill();c.strokeStyle="#376b73";c.lineWidth=1.5;c.stroke();
   if(torso){
    for(const [y,w,h,a,color] of [[80,60,35,clamp(expansion*3,0,1),"#b9e0a6"],[38,54,29,clamp(expansion*3-1,0,1),"#8dd6e1"],[5,46,25,clamp(expansion*3-2,0,1),"#f1c77c"]]){c.save();c.globalAlpha=.25+.7*a;ellipse(c,5,y,w/2+4*a,h/2,color);c.restore();}
   }
   if(torso){const low=[35+b*.78,74],high=[39,34];line(c,[-22,3],[-32,48],skin,12);line(c,[-32,48],low,skin,10);drawHand(c,low,0,"open",-1,skin,0,.85);line(c,[20,1],[5,27],skin,12);line(c,[5,27],high,skin,10);drawHand(c,high,-.9,"open",1,skin,0,.85);}
   if(belly){const wrist=[35+b*.78,70],elbow=[-22,40];line(c,[-20,3],elbow,skin,13);line(c,elbow,wrist,skin,11);drawHand(c,wrist,0,"open",-1,skin);arrow(action==="inhale"?[45+b,91]:[99,91],action==="inhale"?[99,91]:[45+b,91],action==="inhale"?green:orange);}
-  else if(k&&(active||demo)){arrow(action==="exhale"?[101,86]:[45+b,86],action==="exhale"?[45+b,86]:[101,86],action==="exhale"?orange:green);arrow(action==="exhale"?[42,-45]:[92,-45],action==="exhale"?[92,-45]:[42,-45],action==="exhale"?orange:green);}
+  else if((bellows||k)&&(active||demo)){arrow(action==="exhale"?[101,86]:[45+b,86],action==="exhale"?[45+b,86]:[101,86],action==="exhale"?orange:green);arrow(action==="exhale"?[42,-45]:[92,-45],action==="exhale"?[92,-45]:[42,-45],action==="exhale"?orange:green);}
   c.restore();
   if(torso){for(const [y,name,col] of [[350,"छाती","#f1c77c"],[410,"पसलियां","#8dd6e1"],[470,"पेट","#b9e0a6"]]){ellipse(c,800,y-6,9,9,col);txt(c,name,820,y,23,ink,"bold","left");}}
-  else{txt(c,k?"कंधे स्थिर रखें":"हथेली पेट के साथ चले",850,370,23,ink,"bold");txt(c,"बिना जोर लगाए",850,410,20,ink);}
+  else{txt(c,bellows||k?"कंधे स्थिर रखें":"हथेली पेट के साथ चले",850,370,23,ink,"bold");txt(c,"बिना जोर लगाए",850,410,20,ink);}
  }else{
   let closed=null,dir=action,humNow=false;
   if(n){const i=active&&ph.nostril?ph.index:Math.floor(local/4)%4,nostril=active&&ph.nostril?ph.nostril:i===0||i===3?"left":"right";dir=active?ph.action:i===0||i===2?"inhale":"exhale";closed=active||demo?(nostril==="left"?-1:1):null;label="अनुलोम विलोम · दायां हाथ";sub=closed!==null?(nostril==="left"?"बाएं":"दाएं")+" नथुने से "+(dir==="inhale"?"साँस अंदर":"साँस बाहर"):"हाथ नीचे · सहज श्वास";}
