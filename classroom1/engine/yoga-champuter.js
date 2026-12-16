@@ -1008,7 +1008,7 @@ function pranayamaCloseup(c,s,t){
  const demo=!active&&(!ph||ph.action==="prepare"||rel<(s.breathingPlan?.startOffset||0));
  const q=local%8/4;
  let action=active?ph.action:q<1?"inhale":"exhale",progress=active?clamp(ph.progress||0,0,1):q%1;
- let expansion=action==="inhale"?ease(progress):1-ease(progress);
+ let expansion=action==="inhale"?ease(progress):1-ease(progress);if(!active&&!demo)expansion=wave(local,6);
  const k=type==="abdomen_and_nose",n=["finger_placement","finger_placement_repeat","nostril_switch"].includes(type),e=["ear_placement","ear_placement_repeat","mouth_and_face_relaxation"].includes(type),torso=type==="torso_overlay",belly=["hand_on_stomach","abdomen_motion"].includes(type);
  if(!k&&!n&&!e&&!torso&&!belly&&!["face_closeup","face_and_chest"].includes(type))return;
  const green="#287e68",orange="#b65d33",ink="#254f3a";
@@ -1032,6 +1032,7 @@ function pranayamaCloseup(c,s,t){
   if(torso){
    for(const [y,w,h,a,color] of [[80,60,35,clamp(expansion*3,0,1),"#b9e0a6"],[38,54,29,clamp(expansion*3-1,0,1),"#8dd6e1"],[5,46,25,clamp(expansion*3-2,0,1),"#f1c77c"]]){c.save();c.globalAlpha=.25+.7*a;ellipse(c,5,y,w/2+4*a,h/2,color);c.restore();}
   }
+  if(torso){const low=[35+b*.78,74],high=[39,34];line(c,[-22,3],[-32,48],skin,12);line(c,[-32,48],low,skin,10);drawHand(c,low,0,"open",-1,skin,0,.85);line(c,[20,1],[5,27],skin,12);line(c,[5,27],high,skin,10);drawHand(c,high,-.9,"open",1,skin,0,.85);}
   if(belly){const wrist=[35+b*.78,70],elbow=[-22,40];line(c,[-20,3],elbow,skin,13);line(c,elbow,wrist,skin,11);drawHand(c,wrist,0,"open",-1,skin);arrow(action==="inhale"?[45+b,91]:[99,91],action==="inhale"?[99,91]:[45+b,91],action==="inhale"?green:orange);}
   else if(k&&(active||demo)){arrow(action==="exhale"?[101,86]:[45+b,86],action==="exhale"?[45+b,86]:[101,86],action==="exhale"?orange:green);arrow(action==="exhale"?[42,-45]:[92,-45],action==="exhale"?[92,-45]:[42,-45],action==="exhale"?orange:green);}
   c.restore();
