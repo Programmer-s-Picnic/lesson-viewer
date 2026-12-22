@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Browser Java runtime</title></head>
+<body>
+<script>
+"use strict";
+const parentOrigin = location.origin;
+function send(type, data = {}) { parent.postMessage({type, ...data}, parentOrigin); }
+let started = false;
+addEventListener("message", async event => {
+    if (started || event.source !== parent || event.origin !== parentOrigin || event.data?.type !== "lwc-java-start") return;
+    started = true;
+    const p = event.data;
+    try {
+        send("lwc-java-progress", {message:"Loading Java 17 runtime (first run can take a while)…"});
+        await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cjrtnc.leaningtech.com/5.0/loader.js";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Could not load the CheerpJ CDN"));
+            document.head.append(script);
+        });
+        await cheerpjInit({version:17, status:"none"});
+        send("lwc-java-progress", {message:"Starting Java compiler…"});
+        const jar = new URL("browser-runner.jar", location.href);
+        const lib = await cheerpjRunLibrary("/app" + jar.pathname);
+        const Runner = await lib.lwc.BrowserRunner;
+        for (const file of p.sources) cheerpOSAddStringFile("/str/" + file.name, file.code);
+        send("lwc-java-progress", {message:"Compiling and running…", executing:true});
+        const json = await Runner.run("/files", "/str", p.sources.map(f=>f.name).join("\n"), p.stdin, p.args.join("\n"), p.options.join("\n"));
+        const result = JSON.parse(String(json));
+        send("lwc-java-result", {result});
+    } catch (error) {
+        send("lwc-java-error", {message:String(error?.message || error)});
+    }
+});
+send("lwc-java-ready");
+</script>
+</body></html>

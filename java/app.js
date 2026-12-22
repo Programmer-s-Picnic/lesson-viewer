@@ -5,10 +5,10 @@
   const S = {
     code: 'lwc_java_code_v1', stdin: 'lwc_java_stdin_v1', theme: 'lwc_java_theme_v1',
     font: 'lwc_java_font_v1', api: 'lwc_java_api_v1', read: 'lwc_java_read_v1',
-    compiler: 'lwc_java_compiler_v1', args: 'lwc_java_args_v1', topic: 'lwc_java_share_topic_v1'
+    engine: 'lwc_java_engine_v2', compiler: 'lwc_java_compiler_v1', args: 'lwc_java_args_v1', topic: 'lwc_java_share_topic_v1'
   };
   const DEFAULT_API = 'https://ce.judge0.com';
-  const DEFAULT_LANGUAGE_ID = 62;
+  const DEFAULT_LANGUAGE_ID = 91;
   const DB_NAME = 'lwc_java_project_files';
   const DB_STORE = 'files';
 
@@ -27,7 +27,7 @@
     theme: $('themeBtn'), share: $('shareBtn'), topic: $('shareTopic'), font: $('fontSelect'), read: $('readOutput'), status: $('status'),
     sample: $('sampleSelect'), newBtn: $('newBtn'), copyCode: $('copyCodeBtn'), download: $('downloadBtn'),
     copyOut: $('copyOutBtn'), codeCard: $('codeCard'), codeFullscreen: $('codeFullscreenBtn'), runMeta: $('runMeta'),
-    buildBtn: $('buildBtn'), buildOptions: $('buildOptions'), compilerOptions: $('compilerOptions'), commandArgs: $('commandArgs'),
+    engine: $('engineSelect'), buildBtn: $('buildBtn'), buildOptions: $('buildOptions'), compilerOptions: $('compilerOptions'), commandArgs: $('commandArgs'),
     settingsBtn: $('settingsBtn'), settingsDialog: $('settingsDialog'), apiUrl: $('apiUrl'), resetApi: $('resetApiBtn'), saveApi: $('saveApiBtn'),
     modeBadge: $('modeBadge'), fileInput: $('fileInput'), upload: $('uploadBtn'), downloadAll: $('downloadAllBtn'), fileList: $('fileList'), toast: $('toast')
   };
@@ -52,6 +52,7 @@
   function save() {
     localStorage.setItem(S.code, getCode());
     localStorage.setItem(S.stdin, ui.stdin.value);
+    localStorage.setItem(S.engine, ui.engine.value);
     localStorage.setItem(S.compiler, ui.compilerOptions.value);
     localStorage.setItem(S.args, ui.commandArgs.value);
     localStorage.setItem(S.topic, ui.topic.value.trim());
@@ -282,29 +283,79 @@
     const errors=[compile.trim(),runtime.trim(),(!compile&&!runtime&&message)?String(message).trim():''].filter(Boolean).join('\n\n');
     ui.stdout.textContent=out || '(no stdout)'; ui.stderr.textContent=errors || '(no errors)';
     const desc=r.status?.description||'Finished'; const meta=[desc,r.time?`${r.time}s`:'',r.memory?`${Math.round(r.memory/1024)} MB`:''].filter(Boolean).join(' • ');
-    ui.runMeta.textContent=meta; const ok=Number(r.status?.id)===3 && !errors; setStatus(ok?'Run complete':desc,ok?'ok':'bad'); speakResults(out,errors);
+    ui.runMeta.textContent=meta; const ok=Number(r.status?.id)===3; setStatus(ok?'Run complete':desc,ok?'ok':'bad'); speakResults(out,errors);
+  }
+  async function browserSources(code) {
+    const sources=[{name:'Main.java',code}];
+    const decoder=new TextDecoder();
+    for(const f of projectFiles) {
+      if(!/\.java$/i.test(f.name)) continue;
+      if(f.name==='Main.java') continue; // editor is authoritative
+      if(!/^[A-Za-z_$][A-Za-z0-9_$]*\.java$/.test(f.name)) throw new Error('Invalid Java helper filename: '+f.name);
+      if(f.size>1024*1024)throw new Error('Java helper exceeds 1 MB: '+f.name);
+      sources.push({name:f.name,code:decoder.decode(f.data)});
+    }
+    if(sources.reduce((n,f)=>n+f.code.length,0)>2*1024*1024)throw new Error('Browser source limit is 2 MB.');
+    return sources;
+  }
+  async function runWandbox(code, signal) {
+    const list=await fetch('https://wandbox.org/api/list.json',{signal});
+    if(!list.ok)throw new Error('Wandbox compiler list: HTTP '+list.status);
+    const compilers=await list.json();
+    const java=compilers.find(c=>/^openjdk-jdk-21\+/.test(c.name)) || compilers.find(c=>/^openjdk/.test(c.name));
+    if(!java)throw new Error('Wandbox has no Java compiler available.');
+    if(ui.commandArgs.value.trim() || ui.compilerOptions.value.trim())throw new Error('Wandbox mode does not support custom compiler options or program arguments here.');
+    const sources=await browserSources(code);
+    const response=await fetch('https://wandbox.org/api/compile.json',{method:'POST',headers:{'Content-Type':'application/json'},signal,body:JSON.stringify({compiler:java.name,code,stdin:ui.stdin.value,codes:sources.slice(1).map(f=>({file:f.name,code:f.code}))})});
+    if(!response.ok)throw new Error('Wandbox: HTTP '+response.status);
+    const result=await response.json();
+    const compile=result.compiler_error||'';
+    const runtime=result.program_error||'';
+    const ok=String(result.status)==='0' && !result.signal;
+    if(/OCI runtime error|Resource temporarily unavailable/i.test(runtime+' '+compile))throw new Error('Wandbox runtime is temporarily unavailable.');
+    return {stdout:result.program_output||'',stderr:runtime,compile_output:compile,message:result.signal||'',status:{id:ok?3:compile?6:11,description:ok?'Wandbox Java':compile?'Compilation error':'Runtime error'}};
   }
   async function runCode() {
     if (running) return toast('Already running');
-    const code=getCode().trim(); if(!code) return toast('Write Java code first');
-    if(!/\bclass\s+Main\b/.test(code)) toast('Tip: Judge0 expects class Main');
-    save(); stopSpeech(); running=true; abortController=new AbortController(); currentToken=null;
-    ui.run.disabled=true; ui.stdout.textContent='Compiling and running…'; ui.stderr.textContent=''; ui.runMeta.textContent='Compiling…'; setStatus('Running…');
+    const code=getCode(); if(!code.trim()) return toast('Write Java code first');
+    if(!/\bclass\s+Main\b/.test(code)) toast('Tip: use class Main');
+    save(); stopSpeech(); running=true; const controller=new AbortController();abortController=controller;currentToken=null;
+    const engine=ui.engine.value;
+    ui.run.disabled=true;ui.engine.disabled=true;ui.stdout.textContent='Compiling and running…';ui.stderr.textContent='';ui.runMeta.textContent='Starting…';setStatus('Running…');
+    const timeout=engine!=='browser'?setTimeout(()=>controller.abort('timeout'),45000):null;
     try {
-      const additional=await makeAdditionalFiles();
-      const payload={language_id:await resolveLanguageId(),source_code:getCode(),stdin:ui.stdin.value,cpu_time_limit:5,wall_time_limit:12};
-      const compiler=ui.compilerOptions.value.trim(), args=ui.commandArgs.value.trim();
-      if(compiler) payload.compiler_options=compiler; if(args) payload.command_line_arguments=args; if(additional) payload.additional_files=additional;
-      const created=await createSubmission(payload); if(!created.token) throw new Error(created.error||'No submission token returned');
-      currentToken=created.token; renderResult(await poll(currentToken));
+      let result;
+      if(engine==='browser') {
+        if(!window.LwcBrowserJava)throw new Error('Browser engine did not load. Reload this page.');
+        if(projectFiles.some(f=>!/\.java$/i.test(f.name)))toast('Browser mode uses Java helper files only');
+        const sources=await browserSources(code);
+        result=await LwcBrowserJava.run({sources,stdin:ui.stdin.value,args:LwcBrowserJava.splitArgs(ui.commandArgs.value),options:LwcBrowserJava.splitArgs(ui.compilerOptions.value)},controller.signal,message=>{ui.runMeta.textContent=message;ui.stdout.textContent=message;});
+      } else if(engine==='wandbox') {
+        result=await runWandbox(code,controller.signal);
+      } else {
+        const additional=await makeAdditionalFiles();
+        const payload={language_id:await resolveLanguageId(),source_code:code,stdin:ui.stdin.value,cpu_time_limit:5,wall_time_limit:12};
+        const compiler=ui.compilerOptions.value.trim(), args=ui.commandArgs.value.trim();
+        if(compiler)payload.compiler_options=compiler;if(args)payload.command_line_arguments=args;if(additional)payload.additional_files=additional;
+        const created=await createSubmission(payload);if(!created.token)throw new Error(created.error||'No submission token returned');
+        currentToken=created.token;result=await poll(currentToken);
+      }
+      if(controller.signal.aborted)throw new DOMException('Stopped','AbortError');
+      renderResult(result);
     } catch(e) {
-      if(e.name==='AbortError') { ui.stderr.textContent='Stopped by user.'; setStatus('Stopped','bad'); }
-      else { ui.stderr.textContent=`Could not run Java.\n\n${e.message}\n\nCheck the compiler endpoint and your internet connection.`; setStatus('Run failed','bad'); speakResults('',ui.stderr.textContent); }
-    } finally { running=false; currentToken=null; abortController=null; ui.run.disabled=false; }
+      ui.stdout.textContent='(no stdout)';
+      const timedOut=controller.signal.reason==='timeout';
+      if(e.name==='AbortError'||controller.signal.aborted) {
+        ui.stderr.textContent=timedOut?'Remote compiler timed out.':'Stopped by user.';ui.runMeta.textContent=timedOut?'Timed out':'Stopped';setStatus(timedOut?'Timed out':'Stopped','bad');
+      } else {
+        ui.stderr.textContent='Could not run Java.\n\n'+e.message+'\n\n'+(engine==='browser'?'You can explicitly select a remote engine to try again.':'Try Browser Java or the other remote engine.');
+        ui.runMeta.textContent='Run failed';setStatus('Run failed','bad');speakResults('',ui.stderr.textContent);
+      }
+    } finally {clearTimeout(timeout);running=false;currentToken=null;abortController=null;ui.run.disabled=false;ui.engine.disabled=false;}
   }
   function stopRun() {
-    if(!running) return toast('Nothing is running');
-    if(abortController) abortController.abort(); running=false; currentToken=null; ui.run.disabled=false; setStatus('Stopped','bad'); stopSpeech();
+    if(!running)return toast('Nothing is running');
+    if(abortController)abortController.abort();setStatus('Stopping…');stopSpeech();
   }
 
   async function copyText(text,label) { try{await navigator.clipboard.writeText(text);toast(`${label} copied`);}catch{toast('Copy blocked');} }
@@ -325,6 +376,7 @@
   async function saveApi() { const value=ui.apiUrl.value.trim().replace(/\/+$/,''); if(!/^https?:\/\//i.test(value))return toast('Enter a valid API URL'); localStorage.setItem(S.api,value);ui.settingsDialog.close();toast('Compiler endpoint saved'); }
 
   function bind() {
+    ui.engine.addEventListener('change',()=>{save();ui.runMeta.textContent=ui.engine.value==='browser'?'Browser Java 17 selected':'Remote compiler selected (code sent to provider)';});
     ui.run.addEventListener('click',runCode); ui.stop.addEventListener('click',stopRun); ui.clear.addEventListener('click',clearOutputs);
     ui.theme.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
     ui.share.addEventListener('click',shareProject); ui.font.addEventListener('change',()=>applyFont(ui.font.value));
@@ -346,6 +398,7 @@
 
   async function boot() {
     const q=new URLSearchParams(location.search); ui.modeBadge.textContent=q.get('tmode')==='1'?'Teacher':'Student';
+    const savedEngine=localStorage.getItem(S.engine);ui.engine.value=['browser','judge0','wandbox'].includes(savedEngine)?savedEngine:'browser';
     ui.stdin.value=localStorage.getItem(S.stdin)||''; ui.compilerOptions.value=localStorage.getItem(S.compiler)||''; ui.commandArgs.value=localStorage.getItem(S.args)||''; ui.topic.value=localStorage.getItem(S.topic)||''; ui.apiUrl.value=getApi();
     initEditor();
     const hashLoaded=loadHash();
