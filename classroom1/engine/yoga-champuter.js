@@ -445,9 +445,9 @@ if(s.exercise==="floorPushup")return [fitnessPushup(r),"शरीर सीध�
 if(s.exercise==="kapalbhati"){let q=blend(seated,seated,0),k=kapalState(s,t);q.abdominalContract=k.contract;return [q,k.practice?(k.exhale?"पेट हल्का अंदर · श्वास बाहर":"पेट ढीला · श्वास अपने आप अंदर"):"सहज श्वास · कोई जोर नहीं"];}
 if(title.includes("सूर्य नमस्कार")){let round=Math.max(0,Math.floor(r/100)),base=s.start+round*100,swap=round%2===1;if(t>=base+88)return [sunFrame(11,11,1,swap),"विश्राम · सहज श्वास"];let names=["प्रणामासन","हस्त उत्तानासन","पादहस्तासन","अश्व संचालनासन","दण्डासन","अष्टांग नमस्कार","भुजंगासन","पर्वतासन","अश्व संचालनासन","पादहस्तासन","हस्त उत्तानासन","प्रणामासन"],poses=Array.isArray(s.sunPoses)&&s.sunPoses.length===12?s.sunPoses:names.map((name,i)=>({at:88*i/12,name})),i=0;while(i<11&&t>=s.start+(round*100+poses[i+1].at))i++;let start=s.start+(round*100+poses[i].at),end=i===11?base+88:s.start+(round*100+poses[i+1].at),q=clamp((t-start)/(end-start),0,1);return [sunFrame(i,Math.max(0,i-1),ease(clamp(q*3,0,1)),swap),poses[i].name]}
 if(s.exercise==="neckTurn"&&s.neckPlan==="expanded"){let q=blend(seated,seated,0),i=Number.isInteger(s.neckPhase)?clamp(s.neckPhase,0,5):Math.min(5,Math.floor(r/10)),u=r%10,k=wave(u,10),names=["दाएं देखें","बाएं देखें","ठोड़ी धीरे नीचे","हल्का ऊपर देखें","नीचे से दाएं से बाएं","नीचे से बाएं से दाएं"];if(i<2)q.yaw=(i===0?-1:1)*.88*k;else if(i<4)q.pitch=(i===2?1:-1)*.72*k;else{let v=clamp(u/10,0,1),dir=i===4?-1:1;if(v<.2){let k=ease(v/.2);q.head=dir*.20*k;q.yaw=dir*.60*k;q.pitch=0;}else if(v<.8){let a=Math.PI*ease((v-.2)/.6);q.head=dir*.20*Math.cos(a);q.yaw=dir*.60*Math.cos(a);q.pitch=.65*Math.sin(a);}else{let k=1-ease((v-.8)/.2);q.head=-dir*.20*k;q.yaw=-dir*.60*k;q.pitch=0;}}q.neckPhase=i;return [q,names[i]+" · सहज सीमा में"];}
-if(s.exercise==="neckResistance"&&s.neckPlan==="expanded"){let q=blend(seated,seated,0),i=Number.isInteger(s.neckPhase)?clamp(s.neckPhase,0,7):Math.min(7,Math.floor(r/10)),u=r%10,kind=["right","left","front","back","turnRight","turnLeft","front","back"][i],k=ease(clamp(u/2,0,1))*ease(clamp((9-u)/2,0,1)),side=kind==="right"||kind==="turnRight"?-1:kind==="left"||kind==="turnLeft"?1:0,head=[q.n[0],q.n[1]-65];q.resistKind=kind;q.resistWeight=k;q.resistHold=u>=2&&u<7;q.neckPhase=i;q.resistHands={};
-let sides=side?[side]:kind==="back"?[-1,1]:[1];for(const a of sides){let w=a<0?"lw":"rw",e=a<0?"le":"re",root=[a*37,q.n[1]],angle=kind==="front"?Math.PI/2:kind==="back"?a*Math.PI/2:Math.PI,target=kind==="front"?[8,head[1]-29]:kind==="back"?[a*24,head[1]-12]:[a*(kind.startsWith("turn")?34:49),head[1]-(kind.startsWith("turn")?0:12)],delta=localToWorld([0,12],[0,0],angle),dest=[target[0]-delta[0],target[1]-delta[1]],goal=[mix(q[w][0],dest[0],k),mix(q[w][1],dest[1],k)],arm=ik(root,goal,65,65,a);q[w]=arm.end;q[e]=arm.joint;q.resistHands[a]={angle:mix(handAngle(q[e],q[w]),angle,k),mode:"open"}}
-return [q,u<2?"हाथ सही जगह रखें":u<7?"हल्का प्रतिरोध · सिर स्थिर · श्वास सहज":"दबाव छोड़ें · विश्राम"];}
+if(s.exercise==="neckResistance"&&s.neckPlan==="expanded"){let q=blend(seated,seated,0),i=Number.isInteger(s.neckPhase)?clamp(s.neckPhase,0,7):Math.min(7,Math.floor(r/10)),u=r%10,kind=["right","left","front","back","turnRight","turnLeft","front","back"][i],light=s.movementPlan?.lightResistance===true,end=light?5:7,k=ease(clamp(u/2,0,1))*ease(clamp(((light?7:9)-u)/2,0,1)),side=kind==="right"||kind==="turnRight"?-1:kind==="left"||kind==="turnLeft"?1:0,head=[q.n[0],q.n[1]-65];q.resistKind=kind;q.resistWeight=k;q.resistHold=u>=2&&u<end;q.resistEnd=end;q.neckPhase=i;q.resistHands={};
+let sides=side?[side]:kind==="back"?[-1,1]:[1];for(const a of sides){let w=a<0?"lw":"rw",e=a<0?"le":"re",root=[a*37,q.n[1]],angle=kind==="front"?Math.PI/2:kind==="back"?a*Math.PI/2:Math.PI,target=kind==="front"?[8,head[1]-29]:kind==="back"?[a*24,head[1]-12]:[a*(kind.startsWith("turn")?34:49),head[1]-(kind.startsWith("turn")?0:12)],delta=localToWorld([0,12],[0,0],angle),dest=[target[0]-delta[0],target[1]-delta[1]],goal=[mix(q[w][0],dest[0],k),mix(q[w][1],dest[1],k)],arm=ik(root,goal,65,65,-a);q[w]=arm.end;q[e]=arm.joint;q.resistHands[a]={angle:mix(handAngle(q[e],q[w]),angle,k),mode:"open"}}
+return [q,u<2?"हाथ सही जगह रखें":u<end?"बहुत हल्का प्रतिरोध · सिर स्थिर":"हाथ ढीले · सहज श्वास"];}
 if(s.exercise==="neckTurn"){let q=blend(seated,seated,0),phase=r%10;q.yaw=(Math.floor(r/10)%2===0?-1:1)*.85*wave(phase,10);return [q,Math.floor(r/10)%2===0?"दाएं देखें · फिर बीच में":"बाएं देखें · फिर बीच में"]}
 if(s.exercise==="neckResistance"){let q=blend(seated,seated,0),phase=Math.floor(r/10)%6,local=r%10,side=phase%2===0?-1:1,k=ease(clamp(local/2,0,1))*ease(clamp((9-local)/2,0,1)),w=side<0?"lw":"rw",el=side<0?"le":"re";q[w]=[mix(q[w][0],side*67,k),mix(q[w][1],q.n[1]-65,k)];q[el]=[mix(q[el][0],side*115,k),mix(q[el][1],q.n[1]+5,k)];q.resistSide=side;q.resistWeight=k;return [q,local<2?"हथेली सिर के किनारे रखें":local<7?"हल्का दबाव · सिर स्थिर · श्वास सहज":"दबाव छोड़ें · आराम करें"]}
 if(s.exercise==="legCircle"){let q=pose([0,-252],[0,-110],[-57,-188],[-65,-117],[57,-188],[65,-117],[-37,-70],[-38,0],[37,-70],[38,0]),phase=Math.floor(r/15)%4,local=r%15,side=phase<2?-1:1,dir=phase%2===0?1:-1,k=ease(clamp(local/2,0,1))*ease(clamp((15-local)/2,0,1)),a=dir*local*Math.PI/3,knee=side<0?"lk":"rk",ank=side<0?"la":"ra";q[knee]=[side*37+k*18*Math.sin(a),-70-k*(12+9*Math.cos(a))];q[ank]=[side*38+k*27*Math.sin(a),-k*(40+15*Math.cos(a))];q.chair=true;q.circleSide=side;return [q,(side<0?"दायां":"बायां")+" पैर · "+(dir>0?"एक दिशा":"विपरीत दिशा")+" · छोटे गोले"]}
@@ -679,19 +679,32 @@ let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];if(p.r
 // Hands are painted in front of the face for ear/nose contact mudras.
 if(p.resistKind!=="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}c.restore()}
 function neckGuide(c,p,s,t){if(s.neckPlan!=="expanded")return;let r=t-s.start,u=r%10;rect(c,900,170,342,338,20,"#fffffff2","#b6cbb8");txt(c,s.exercise==="neckTurn"?"गर्दन की गति":"हाथ का प्रतिरोध",1071,211,23,"#254f3a","bold");let name,sub;
-if(s.exercise==="neckTurn"){name=["दाएं","बाएं","नीचे","ऊपर","दाएं से बाएं","बाएं से दाएं"][p.neckPhase];sub="कंधे स्थिर · धीरे चलें";}else{ name={right:"दायां किनारा",left:"बायां किनारा",front:"माथे पर हथेली",back:"सिर के पीछे दोनों हाथ",turnRight:"दाईं ओर मोड़ने का प्रयास",turnLeft:"बाईं ओर मोड़ने का प्रयास"}[p.resistKind];sub=u<2?"तैयार हों":u<7?"हल्का दबाव — सिर न हिले":"दबाव छोड़ें";}
+if(s.exercise==="neckTurn"){name=["दाएं","बाएं","नीचे","ऊपर","दाएं से बाएं","बाएं से दाएं"][p.neckPhase];sub="कंधे स्थिर · धीरे चलें";}else{ name={right:"दायां किनारा",left:"बायां किनारा",front:"माथे पर हथेली",back:"सिर के पीछे दोनों हाथ",turnRight:"दाईं ओर मोड़ने का प्रयास",turnLeft:"बाईं ओर मोड़ने का प्रयास"}[p.resistKind];sub=u<2?"तैयार हों":u<(p.resistEnd||7)?"बहुत हल्का प्रयास · सिर स्थिर":"हाथ ढीले छोड़ें";}
 txt(c,name||"",1071,255,20,"#254f3a","bold");c.save();c.translate(1071,342);
 let kind=p.resistKind,profile=s.exercise==="neckTurn"&&(p.neckPhase===2||p.neckPhase===3)||kind==="front"||kind==="back";if(profile){let tilt=s.exercise==="neckTurn"?(p.pitch||0)*.35:0;profileHead(c,[0,0],tilt,"",t,false);}else drawHead(c,[0,0],p.head||0,"",t,false,p.yaw||0,p.pitch||0);
 function arrow(a,b){line(c,a,b,"#ba6b42",4);let th=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let k of [-.5,.5])line(c,b,[b[0]-12*Math.cos(th+k),b[1]-12*Math.sin(th+k)],"#ba6b42",4)}
-if(s.exercise==="neckTurn"){let i=p.neckPhase;if(i<2)arrow([i===0?24:-24,-72],[i===0?-36:36,-72]);else if(i<4)arrow([65,i===2?-28:20],[65,i===2?28:-28]);else{c.beginPath();c.arc(0,-18,75,.25,Math.PI-.25,i===5);c.strokeStyle="#ba6b42";c.lineWidth=4;c.stroke();let a=i===4?Math.PI-.25:.25;arrow([Math.cos(a+(i===4?-.18:.18))*75,-18+Math.sin(a+(i===4?-.18:.18))*75],[Math.cos(a)*75,-18+Math.sin(a)*75]);}}else{let right=kind==="right"||kind==="turnRight"||kind==="back",x=right?-1:1;rect(c,x*53-9,-22,18,45,7,"#d6a17e","#a66e53");if(p.resistHold){arrow([x*16,58],[x*55,58]);arrow([x*80,-45],[x*48,-45]);}}
-c.restore();txt(c,sub,1071,438,18,"#496957","bold");rect(c,935,458,272,10,5,"#dce9db");rect(c,935,458,272*(u/10),10,5,"#659a80");txt(c,s.exercise==="neckResistance"&&u>=2&&u<7?"बाकी "+Math.ceil(7-u)+" सेकंड":"अगला चरण "+Math.ceil(10-u)+" सेकंड",1071,491,16);}
+if(s.exercise==="neckTurn"){let i=p.neckPhase;if(i<2)arrow([i===0?24:-24,-72],[i===0?-36:36,-72]);else if(i<4)arrow([65,i===2?-28:20],[65,i===2?28:-28]);else{c.beginPath();c.arc(0,-18,75,.25,Math.PI-.25,i===5);c.strokeStyle="#ba6b42";c.lineWidth=4;c.stroke();let a=i===4?Math.PI-.25:.25;arrow([Math.cos(a+(i===4?-.18:.18))*75,-18+Math.sin(a+(i===4?-.18:.18))*75],[Math.cos(a)*75,-18+Math.sin(a)*75]);}}else{let right=kind==="right"||kind==="turnRight"||kind==="back",x=right?-1:1,k=p.resistWeight||0;
+ // Actual contact point is the side of the skull, forehead or back of
+ // the skull. Never show pressure over the eyes, throat or jaw.
+ if(k>.03){
+  if(kind==="front"||kind==="back"){
+   const sign=kind==="front"?1:-1,w=[sign*37+sign*25*(1-k),-20+24*(1-k)],a=[w[0]+sign*40,w[1]+38];
+   taperedLimb(c,a,w,9,5.5,skinGradient(c,w[0],w[1],20,30));
+   drawHand(c,w,Math.PI,"softOpen",sign,skin,.04,.87,{surface:"back",width:.85});
+  }else{
+   let w=[x*(53+22*(1-k)),13+18*(1-k)],a=[w[0]+x*30,w[1]+40];
+   taperedLimb(c,a,w,9,5.5,skinGradient(c,w[0],w[1],20,30));drawHand(c,w,Math.PI,"softOpen",x,skin,.04,.9,{surface:"back",width:.86});
+  }
+ }
+ if(p.resistHold)ellipse(c,0,64,4,4,"#397e66");}
+c.restore();txt(c,sub,1071,438,18,"#496957","bold");rect(c,935,458,272,10,5,"#dce9db");rect(c,935,458,272*(u/10),10,5,"#659a80");txt(c,s.exercise==="neckResistance"&&u>=2&&u<(p.resistEnd||7)?"बाकी "+Math.ceil((p.resistEnd||7)-u)+" सेकंड":"अगला चरण "+Math.ceil(10-u)+" सेकंड",1071,491,16);}
 function jokeBoard(c,s,t){if(s.effect!=="laugh"||!Array.isArray(s.jokes)||!s.jokes.length)return;let span=s.duration/s.jokes.length,i=Math.min(s.jokes.length-1,Math.max(0,Math.floor((t-s.start)/span))),j=s.jokes[i],rel=t-s.start-i*span;function wrap(str,x,y,max,size,color){c.font="bold "+size+"px system-ui,sans-serif";c.fillStyle=color;c.textAlign="left";let row="",yy=y;for(const word of String(str).split(/\s+/)){let next=row?row+" "+word:word;if(row&&c.measureText(next).width>max){c.fillText(row,x,yy);yy+=size*1.45;row=word}else row=next}if(row)c.fillText(row,x,yy);return yy+size*1.45}
 rect(c,26,160,408,365,21,"#fff9e7","#d6b879");txt(c,"हंसी की पाठशाला",230,202,26,"#966027","bold");txt(c,"चुटकुला "+(i+1)+" / "+s.jokes.length,230,234,17,"#816444","bold");let y=wrap(j.question,48,280,360,24,"#253e35");if(rel>=6){line(c,[48,y-10],[408,y-10],"#d6b879",1);wrap(j.answer,48,y+25,360,24,"#a14f21")}else txt(c,"जवाब सोचिए…",230,480,18,"#816444");}
 let currentDisplay=null,currentDuration=3600;
 function timer(c,t){if(currentDisplay?.sessionCountdown===false&&currentDisplay?.analogClock===false)return;if(c.__yogaMirrorTarget){const raw=c.__yogaMirrorTarget;raw.save();try{raw.translate(298,0);raw.scale(-1,1);timer(raw,t);}finally{raw.restore();}return;}let rem=Math.max(0,Math.ceil(currentDuration-t)),x=83,y=72,r=45;c.save();rect(c,24,17,250,105,20,"#ffffffee");if(currentDisplay?.analogClock!==false){ellipse(c,x,y,r,r,"#f7faf7");for(let i=0;i<60;i++){let a=i*Math.PI/30;line(c,[x+Math.sin(a)*(r-(i%5?5:10)),y-Math.cos(a)*(r-(i%5?5:10))],[x+Math.sin(a)*(r-2),y-Math.cos(a)*(r-2)],"#637b68",i%5?1:2)}let a=rem/60*Math.PI/30,b=rem%60*Math.PI/30;line(c,[x,y],[x+Math.sin(a)*28,y-Math.cos(a)*28],"#254f3a",4);line(c,[x,y],[x+Math.sin(b)*38,y-Math.cos(b)*38],"#c25d3e",2);ellipse(c,x,y,4,4,"#254f3a");}if(currentDisplay?.sessionCountdown!==false){txt(c,String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0"),194,76,35,"#254f3a","bold");txt(c,"शेष समय",194,99,14);}c.restore()}
 
 /* Fine-motor, supine mobility and guided relaxation scenes. */
-const detailedKinds=new Set(["fingerLift","wristFlexExtend","faceJaw","seatedAnkleCircle","hamstringStretch","pelvicTilt","fingerFist","fingerSpread","fingerTouch","fingerWrist","toeSpread","toeCurl","toeLift","faceLips","faceCheeks","faceTwitch","faceBlink","faceGaze","faceRoll","supineAnkle","supinePump","supineHeelSlide","supineKneeChest","supineKneeSway","supineButterfly","guidedShavasana"]);
+const detailedKinds=new Set(["faceLipPuckerResistance","faceLipOpenResistance","fingerLift","wristFlexExtend","faceJaw","seatedAnkleCircle","hamstringStretch","pelvicTilt","fingerFist","fingerSpread","fingerTouch","fingerWrist","toeSpread","toeCurl","toeLift","faceLips","faceCheeks","faceTwitch","faceBlink","faceGaze","faceRoll","supineAnkle","supinePump","supineHeelSlide","supineKneeChest","supineKneeSway","supineButterfly","guidedShavasana"]);
 function exercisePanel(c,x,y,w,h){rect(c,x,y,w,h,22,"#fffffff2","#b6cbb8")}
 function detailArrow(c,a,b,col="#397e66"){line(c,a,b,col,4);let th=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let d of [-.55,.55])line(c,b,[b[0]-12*Math.cos(th+d),b[1]-12*Math.sin(th+d)],col,4)}
 function faceState(kind,r){let k=wave(r,4),blink=0,gaze=[0,0],mouth="smile",cheek=0,brow=0,scrunch=0;
@@ -703,7 +716,27 @@ function faceState(kind,r){let k=wave(r,4),blink=0,gaze=[0,0],mouth="smile",chee
  if(kind==="faceRoll"){let q=r<7.5?r:15-r,a=q/7.5*2*Math.PI;gaze=[Math.sin(a)*.85,-Math.cos(a)*.85]}
  return {k,blink,gaze,mouth,cheek,brow,scrunch}
 }
-function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r);exercisePanel(c,310,145,660,440);
+function facialContactState(s,r){
+ const u=(r%10+10)%10,contact=ease(clamp(u/2,0,1))*ease(clamp((7-u)/2,0,1)),effort=u>=2&&u<5?1:0;
+ return {u,contact,effort,pucker:s.exercise==="faceLipPuckerResistance"};
+}
+function faceContactHand(c,m){
+ // The wrist and palm approach from the side. An index finger and,
+ // when appropriate, a thumb rest near the lips; no visual clamp.
+ if(m.contact<=.001)return;
+ const k=m.contact,shift=44*(1-k),g=skinGradient(c,47+shift,37,25,45),T=(p)=>[p[0]+shift,p[1]+12*(1-k)];
+ let w=T([69,60]),el=T([88,72]),palm=T([49,45]);
+ taperedLimb(c,el,w,10,6.8,g);taperedLimb(c,w,palm,7.5,11,g);
+ ellipse(c,palm[0],palm[1],12,10,g);
+ function digit(points,thickness){for(let i=0;i<points.length-1;i++)taperedLimb(c,T(points[i]),T(points[i+1]),thickness*(1-.1*i),thickness*(.9-.1*i),g);let v=T(points.at(-1));ellipse(c,v[0],v[1],thickness*.63,thickness*.63,g)}
+ // Index fingertip is lightly outside the lips. The optional thumb
+ // meets the lower lip without deforming the mouth or applying force.
+ digit([[47,40],[32,32],[16,m.pucker?33:27],[m.pucker?6:3,m.pucker?33:27]],4.1);
+ if(!m.pucker)digit([[45,51],[30,43],[17,39],[4,39]],4.7);
+ else digit([[44,51],[39,49],[35,44]],4.7);
+ for(let i=0;i<2;i++)digit([[53+i*5,45+i*2],[46+i*5,51+i*2],[50+i*4,55+i*2]],3.8);
+}
+function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r),resist=s.exercise==="faceLipPuckerResistance"||s.exercise==="faceLipOpenResistance",contact=resist?facialContactState(s,r):null;exercisePanel(c,310,145,660,440);
  c.save();c.translate(640,365);c.scale(2.55,2.55);
  rect(c,-17,36,34,32,8,skin);ellipse(c,0,0,47+m.cheek*6,56,face);ellipse(c,-46,3,7,11,skin);ellipse(c,46,3,7,11,skin);
  c.beginPath();c.moveTo(-45,-5);c.quadraticCurveTo(-57,-64,0,-58);c.quadraticCurveTo(56,-62,45,-5);c.lineTo(23,-32);c.quadraticCurveTo(-8,-20,-31,-33);c.closePath();c.fillStyle=hair;c.fill();
@@ -711,10 +744,19 @@ function faceCloseup(c,s,t,speaking){let r=t-s.start,m=faceState(s.exercise,r);e
  rect(c,-39,-10,33,23,6,null,"#334155");rect(c,6,-10,33,23,6,null,"#334155");line(c,[-6,1],[6,1],"#334155",3);
  line(c,[0,9],[-3,20],"#b87e5e",2);
  if(m.cheek>.1){ellipse(c,-31,22,9+5*m.cheek,10,"#e8af91");ellipse(c,31,22,9+5*m.cheek,10,"#e8af91")}
- if(s.exercise==="faceLips"){let q=m.k,w=mix(18,5,q),depth=mix(13,5,q);c.beginPath();c.moveTo(-w,30);c.quadraticCurveTo(0,30+depth*2,w,30);c.quadraticCurveTo(0,30-depth*.45,-w,30);c.closePath();c.fillStyle="#874936";c.fill();if(q<.65){c.save();c.globalAlpha=1-q;line(c,[-w*.55,31],[w*.55,31],"#fff5e6",2);c.restore()}}else if(s.exercise==="faceJaw")ellipse(c,0,33,9,2+8*m.k,"#783d35");else if(m.mouth==="purse")ellipse(c,0,32,4+2*(1-m.k),4,"#9e5148");
+ if(resist){
+  if(contact.pucker){let q=contact.effort;ellipse(c,0,33,7-2*q,3.4+2*q,"#9e5148");ellipse(c,0,33,2.5,1.5,"#783d35");}
+  else {let q=contact.effort;ellipse(c,0,33,8,1.8+2*q,"#874936");}
+ }else if(s.exercise==="faceLips"){let q=m.k,w=mix(18,5,q),depth=mix(13,5,q);c.beginPath();c.moveTo(-w,30);c.quadraticCurveTo(0,30+depth*2,w,30);c.quadraticCurveTo(0,30-depth*.45,-w,30);c.closePath();c.fillStyle="#874936";c.fill();if(q<.65){c.save();c.globalAlpha=1-q;line(c,[-w*.55,31],[w*.55,31],"#fff5e6",2);c.restore()}}else if(s.exercise==="faceJaw")ellipse(c,0,33,9,2+8*m.k,"#783d35");else if(m.mouth==="purse")ellipse(c,0,32,4+2*(1-m.k),4,"#9e5148");
  else if(m.mouth==="smile"){c.beginPath();c.moveTo(-18,27);c.quadraticCurveTo(0,48,18,27);c.quadraticCurveTo(0,32,-18,27);c.fillStyle="#874936";c.fill();line(c,[-10,30],[10,30],"#fff5e6",2)}
  else if(speaking)ellipse(c,0,33,7,3+Math.abs(Math.sin(t*12))*4,"#783d35");else line(c,[-9,32],[9,32],"#874936",2);
+ if(resist)faceContactHand(c,contact);
  c.restore();
+ if(resist){
+  const phase=contact.u<2?"हल्का स्पर्श":contact.u<5?"बहुत हल्का प्रयास":contact.u<7?"हाथ हटाएं":"आराम";
+  txt(c,phase,640,535,23,"#254f3a","bold");txt(c,"अनुमति होने पर · बिना हाथ भी कर सकते हैं",640,563,17,"#496957");
+  return phase+" · श्वास सहज";
+ }
  let label=s.exercise==="faceLips"?(m.mouth==="smile"?"हल्की मुस्कान":"होंठ गोल करें"):s.exercise==="faceCheeks"?(m.cheek>.5?"गाल हल्के फुलाएं":"गाल ढीले छोड़ें"):s.exercise==="faceTwitch"?"भौंहें उठाएं · गाल ढीले छोड़ें":s.exercise==="faceBlink"?"पलकें धीरे झपकाएं":s.exercise==="faceGaze"?"सिर स्थिर · नजर बदलें":r<7.5?"एक दिशा में छोटा गोला":"विपरीत दिशा में छोटा गोला";
  txt(c,label,640,554,24,"#254f3a","bold");return label;
 }
