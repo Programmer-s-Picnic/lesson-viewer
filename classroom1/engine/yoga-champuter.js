@@ -227,9 +227,16 @@ function mobilityCoreState(s,t){
   return {kind,x:0,z:0,theta,feet:[mbFoot(-35,0),mbFoot(35,0)],height,hands,armVectors,label:k<.1?"कोहनी स्थिर · हाथ नीचे":"कोहनी मोड़ें · ऊपरी बांह स्थिर",phase:"curl",progress:u/5};
  }
  if(kind==="chestOpen"){
-  let k=wave(r,5),theta=.50,settle=ease(clamp(r/1.5,0,1))*ease(clamp((s.duration-r)/2,0,1)),a=k*settle;
-  let hands=[-1,1].map(sg=>[sg*(42+45*a),23-40*a,172+50*a]),handOrient=[-1,1].map(sg=>taiHand([sg*.35,-.2,.65],.75,.1,"softOpen"));
-  return {kind,x:0,z:0,theta,feet:[mbFoot(-37,0,0,theta),mbFoot(37,0,0,theta)],height:136,hands,handOrient,label:"कोहनियां हल्की पीछे · छाती खोलें",phase:"reach",progress:r%5/5};
+  const settle=ease(clamp(r/1.5,0,1))*ease(clamp((s.duration-r)/2,0,1)),k=wave(r,5)*settle*(s.display?.gentleRange ? .68 : 1),
+   theta=0,height=136,neck=height+136;
+  // Symmetric front view: both upper arms follow the same posterior
+  // shoulder arc, forearms open naturally without either elbow vanishing
+  // behind the shirt. Local 3D links remain exactly ARM units long.
+  function link(sign,lift,az){let a=lift*RAD,b=az*RAD;return [sign*ARM*Math.sin(a)*Math.sin(b),ARM*Math.sin(a)*Math.cos(b),-ARM*Math.cos(a)];}
+  const armVectors=[-1,1].map(sign=>[link(sign,mix(18,42,k),mix(50,125,k)),link(sign,mix(55,112,k),mix(22,70,k))]),
+   hands=armVectors.map(([u,v],j)=>[(j?1:-1)*36+u[0]+v[0],u[1]+v[1],neck+u[2]+v[2]]),
+   handOrient=[-1,1].map(sg=>taiHand([sg*.65,.12,.30+.50*k],.55+.27*k,.10,"softOpen"));
+  return {kind,x:0,z:0,theta,feet:[mbFoot(-37,0),mbFoot(37,0)],height,hands,armVectors,handOrient,label:"कोहनियां हल्की पीछे · छाती खोलें",phase:"reach",progress:r%5/5};
  }
  if(kind==="aerobicBoxing"){
   let u=r%4,side=u<2?-1:1,k=wave(u%2,2),j=side<0?0:1,settle=ease(clamp(r/1.5,0,1))*ease(clamp((s.duration-r)/2,0,1));
@@ -484,6 +491,14 @@ function taiChiHandGuide(c,m,s){
 }
 function mobilityGuide(c,m,s,t){
  if(taiChiKinds.has(m.kind)){taiChiHandGuide(c,m,s);return;}
+ if(m.kind==="chestOpen"){
+  exercisePanel(c,875,163,370,385);txt(c,"कोहनी और कंधे की गति",1060,202,22,"#254f3a","bold");
+  txt(c,"बगल से दृश्य",1060,231,17,"#496957");
+  const [u,v]=m.armVectors[1],root=[1060,281],el=[root[0]+u[1]*1.20,root[1]-u[2]*1.20],w=[el[0]+v[1]*1.20,el[1]-v[2]*1.20];
+  rect(c,1041,271,36,154,13,"#d7e7dc","#92ad9c");taperedLimb(c,root,el,13,9,skinGradient(c,1060,330,30,50));taperedLimb(c,el,w,9,6,skinGradient(c,1071,350,30,50));ellipse(c,...el,8,8,skin);
+  drawHand(c,w,handAngle(el,w),"softOpen",1,skin,.12,1.2);ellipse(c,el[0],el[1],4,4,"#397e66");
+  mobilityArrow(c,[1040,444],[976,444],"#397e66",3);txt(c,"पीछे",977,466,16,"#496957");txt(c,"कोहनियां धीरे पीछे",1060,503,19,"#254f3a","bold");txt(c,"कंधे नीचे · श्वास सहज",1060,530,16,"#496957");return;
+ }
  if(m.kind==="elbowFlex"){
   exercisePanel(c,875,163,370,385);txt(c,"कोहनी का सही मोड़",1060,202,24,"#254f3a","bold");
   const root=[1036,241],el=[1038,333],k=wave(m.progress*5,5),b=(7+132*k)*RAD,end=[el[0]+82*Math.sin(b),el[1]+82*Math.cos(b)];
@@ -633,12 +648,21 @@ function frontRaiseArms(p,lift,slightFlex=7){
  p.armSolved=true;return p;
 }
 function contactArmPose(q,sign,goal,k){
+ // Forward-kinematic interpolation in each arm's own outward plane.
+ // A wrist-only IK path could choose an elbow inside the body during release.
+ // Solve the *contact* pose once; then rotate the two fixed-length links
+ // through a natural outside arc from relaxed arms to that pose and back.
  const j=sign<0?0:1,root=frontShoulders(q)[j],ek=sign<0?"le":"re",wk=sign<0?"lw":"rw",
-  start=q[wk],a=[sign*145,q.n[1]+85],b=[sign*152,q.n[1]-70],v=1-k,w=[0,1].map(i=>v*v*v*start[i]+3*v*v*k*a[i]+3*v*k*k*b[i]+k*k*k*goal[i]),
-  arm=ik(root,w,ARM,ARM,-sign);
- q[ek]=arm.joint;q[wk]=arm.end;
- q.armFixedSides=q.armFixedSides||{};q.armFixedSides[sign]=true;
- return arm;
+  a=ik(root,goal,ARM,ARM,-1),b=ik(root,goal,ARM,ARM,1),
+  held=sign*(a.joint[0]-root[0])>=sign*(b.joint[0]-root[0])?a:b;
+ const angle=(u,v)=>Math.atan2(sign*(v[0]-u[0]),v[1]-u[1])/RAD,
+  positive=x=>x<0?x+360:x;
+ const upper=mix(20,positive(angle(root,held.joint)),k),
+  lower=mix(14,positive(angle(held.joint,held.end)),k);
+ const segment=a=>[sign*ARM*Math.sin(a*RAD),ARM*Math.cos(a*RAD)],
+  U=segment(upper),V=segment(lower),joint=add(root,U[0],U[1]),end=add(joint,V[0],V[1]);
+ q[ek]=joint;q[wk]=end;q.armFixedSides=q.armFixedSides||{};q.armFixedSides[sign]=true;
+ return {joint,end};
 }
 function smoothAngle(a,b,k){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;}
 function breathingContactWeight(s,r){
@@ -929,7 +953,17 @@ for(let [root,el,w] of [[shL,p.le,p.lw],[shR,p.re,p.rw]]){let g=skinGradient(c,e
 let angle=p.head,center=[n[0]+Math.sin(angle)*65,n[1]-Math.cos(angle)*65];if(p.resistKind==="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}if(s.exercise==="neckTurn"&&s.neckPlan==="expanded"&&(p.neckPhase===2||p.neckPhase===3)){profileHead(c,center,(p.pitch||0)*.42,"",t,speaking);}else drawHead(c,center,angle,s.effect==="laugh"?"laugh":s.effect==="hum"&&(!s.breathingPlan||window.yogaPhase?.(s,t-s.start)?.action==="hum")?"hum":s.title.includes("शवासन")?"rest":"",t,speaking,p.yaw||0,p.pitch||0);
 // Hands are painted in front of the face for ear/nose contact mudras.
 if(p.resistKind!=="back"){handFor(c,p,s,t,-1);handFor(c,p,s,t,1);}c.restore()}
-function neckGuide(c,p,s,t){if(s.neckPlan!=="expanded")return;let r=t-s.start,u=r%10;rect(c,900,170,342,338,20,"#fffffff2","#b6cbb8");txt(c,s.exercise==="neckTurn"?"गर्दन की गति":"हाथ का प्रतिरोध",1071,211,23,"#254f3a","bold");let name,sub;
+function neckGuide(c,p,s,t){if(s.neckPlan!=="expanded")return;
+ if(s.exercise==="neckResistance"){
+  let u=(t-s.start)%10,hold=p.resistEnd||7,finish=s.movementPlan?.lightResistance?7:9,
+   kind=p.resistKind,name={right:"दायां किनारा",left:"बायां किनारा",front:"माथे पर हथेली",turnRight:"दाईं ओर",turnLeft:"बाईं ओर"}[kind]||"हाथ का हल्का स्पर्श";
+  exercisePanel(c,875,163,370,385);txt(c,"हाथ का प्रतिरोध",1060,201,24,"#254f3a","bold");txt(c,name,1060,230,19,"#496957","bold");
+  c.save();c.beginPath();c.rect(903,242,314,195);c.clip();c.translate(1060,435);c.scale(.66,.66);c.translate(-640,-600);figure(c,p,s,t,false);c.restore();
+  txt(c,u<2?"हथेली सही जगह रखें":u<hold?"बहुत हल्का प्रयास · सिर स्थिर":u<finish?"हाथ धीरे नीचे लाएं":"आराम",1060,468,18,"#254f3a","bold");
+  rect(c,911,488,298,10,5,"#dce9db");rect(c,911,488,298*(u/10),10,5,"#659a80");
+  txt(c,"बाकी "+Math.ceil((u<2?2:u<hold?hold:u<finish?finish:10)-u)+" सेकंड",1060,526,17,"#496957");return;
+ }
+ let r=t-s.start,u=r%10;rect(c,900,170,342,338,20,"#fffffff2","#b6cbb8");txt(c,s.exercise==="neckTurn"?"गर्दन की गति":"हाथ का प्रतिरोध",1071,211,23,"#254f3a","bold");let name,sub;
 if(s.exercise==="neckTurn"){name=["दाएं","बाएं","नीचे","ऊपर","दाएं से बाएं","बाएं से दाएं"][p.neckPhase];sub="कंधे स्थिर · धीरे चलें";}else{ name={right:"दायां किनारा",left:"बायां किनारा",front:"माथे पर हथेली",back:"सिर के पीछे दोनों हाथ",turnRight:"दाईं ओर मोड़ने का प्रयास",turnLeft:"बाईं ओर मोड़ने का प्रयास"}[p.resistKind];sub=u<2?"तैयार हों":u<(p.resistEnd||7)?"बहुत हल्का प्रयास · सिर स्थिर":"हाथ ढीले छोड़ें";}
 txt(c,name||"",1071,255,20,"#254f3a","bold");c.save();c.translate(1071,342);
 let kind=p.resistKind,profile=s.exercise==="neckTurn"&&(p.neckPhase===2||p.neckPhase===3)||kind==="front"||kind==="back";if(profile){let tilt=s.exercise==="neckTurn"?(p.pitch||0)*.35:0;profileHead(c,[0,0],tilt,"",t,false);}else drawHead(c,[0,0],p.head||0,"",t,false,p.yaw||0,p.pitch||0);
@@ -1497,7 +1531,79 @@ function raisedFootMarchStage(c,s,t,speaking){
  if(s.display?.detailGuide!==false){exercisePanel(c,875,230,350,325);txt(c,"बारी बारी से पैर रखें",1050,270,23,"#254f3a","bold");rect(c,930,315,240,72,10,"#e1eee2");txt(c,m.state==="prepare"||m.state==="rest"?"दोनों पैर जमीन पर":side+" पैर",1050,359,26,"#254f3a","bold");if(s.display?.repetitionCounter!==false)txt(c,"पूरे दोहराव "+m.count+" / "+m.total,1050,423,23,"#254f3a","bold");txt(c,m.showHandSupport?"नीचा, स्थिर स्टेप · सहारा लें":"नीचा, स्थिर स्टेप · सहज संतुलन",1050,475,18,"#496957");txt(c,"ऊपर चढ़ना नहीं है",1050,510,19,"#496957","bold");}
  timer(c,t);txt(c,s.title,780,68,32,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,120,637,1040,58,19,"#fffffff0");txt(c,names[m.state],640,675,27,"#254f3a","bold");
 }
-function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(s.exercise==="raisedFootMarch"){raisedFootMarchStage(c,s,t,speaking);return;}if(s.exercise==="shoulderRoll"){shoulderRollStage(c,s,t,speaking);return;}if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=solveFrontArms(prepareHands(p,s,t),s,t);if(p.rigName==="chairSit"||p.chair){if(p.view==="profile"||p.rigName==="chairSit")chairSitDraw(c);else frontChairDraw(c);}if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
+// Dedicated rear-facing resistance demonstration. Both palms are
+// visible against the back of the skull, not the neck or across the chest.
+// The exact same pose drives the full figure and the magnified guide.
+function isRearNeck(s,t){
+ if(s.exercise!=="neckResistance")return false;
+ if(Number.isInteger(s.neckPhase))return s.neckPhase===3||s.neckPhase===7;
+ if(s.title?.includes("पीछे"))return true;
+ return s.neckPlan==="expanded"&&[3,7].includes(Math.min(7,Math.floor((t-s.start)/10)));
+}
+function rearNeckPose(s,t){
+ let q=blend(seated,seated,0),u=clamp(t-s.start,0,s.duration)%10,
+  light=s.movementPlan?.lightResistance!==false,hold=light?5:7,finish=light?7:9,
+  k=ease(clamp(u/2,0,1))*ease(clamp((finish-u)/(finish-hold),0,1));
+ q.resistKind="back";q.resistWeight=k;q.resistHold=u>=2&&u<hold;q.resistHands={};q.rearView=true;
+ // Back-of-skull surface is around y=-242. Palms at y=-232, fingers
+ // extend upwards. The thumb side mirrors correctly in this rear view.
+ for(let sign of [-1,1]){
+  let root=frontShoulders(q)[sign<0?0:1],goal=[sign*22,q.n[1]-43],
+   arm=contactArmPose(q,sign,goal,k),a=smoothAngle(handAngle(arm.joint,arm.end),Math.PI,k);
+  q.resistHands[sign]={angle:a,mode:k>.45?"softOpen":"relaxed"};
+ }
+ return {p:q,u,k,hold,finish,phase:u<2?"हाथ धीरे सिर के पीछे ले जाएं":u<hold?"बहुत हल्का प्रयास · सिर स्थिर":u<finish?"हाथ धीरे नीचे लाएं":"हाथ ढीले · सहज श्वास"};
+}
+function rearHead(c,center){
+ c.save();c.translate(...center);
+ rect(c,-12,39,24,27,8,skin);ellipse(c,0,0,47,56,face);ellipse(c,-46,4,7,11,skin);ellipse(c,46,4,7,11,skin);
+ c.beginPath();c.moveTo(-46,-4);c.bezierCurveTo(-52,-59,44,-67,47,-12);c.quadraticCurveTo(50,18,33,37);c.quadraticCurveTo(0,55,-33,37);c.quadraticCurveTo(-47,22,-46,-4);c.closePath();c.fillStyle=hair;c.fill();
+ c.beginPath();c.moveTo(-29,-34);c.quadraticCurveTo(5,-55,31,-30);c.strokeStyle="#626b72";c.lineWidth=1.8;c.stroke();c.restore();
+}
+function rearNeckUpper(c,p){
+ const n=p.n,h=p.h,head=[n[0],n[1]-65],roots=frontShoulders(p);
+ // A rear-facing shirt and stationary head. Paint arms after the body
+ // and hair; palms on the rear of the head must not be hidden.
+ rect(c,n[0]-44,n[1]-10,88,h[1]-n[1]+15,17,shirt);
+ txt(c,"Champuter",n[0],n[1]+65,13,"white","bold");
+ rearHead(c,head);
+ for(let j=0;j<2;j++){
+  const sign=j===0?-1:1,root=roots[j],el=j===0?p.le:p.re,w=j===0?p.lw:p.rw,
+   g=skinGradient(c,el[0],el[1],20,40),hand=p.resistHands[sign];
+  taperedLimb(c,root,el,8.7,6.8,g);taperedLimb(c,el,w,6.8,4.8,g);ellipse(c,el[0],el[1],6.5,6.5,g);
+  // Rear-view thumbs are reversed relative to the front rig.
+  drawHand(c,w,hand.angle,hand.mode,-sign,skin,.10,1,{surface:"back",width:.94});
+ }
+}
+function rearNeckFigure(c,p){
+ c.save();c.translate(640,600);c.scale(1.08,1.08);
+ // Cross-legged settled stance viewed from behind; arms remain separate.
+ for(let [sign,knee,ank] of [[-1,p.lk,p.la],[1,p.rk,p.ra]]){
+  let root=[sign*25,p.h[1]];
+  line(c,root,knee,skin,22);line(c,knee,ank,skin,16);ellipse(c,...knee,9,9,skin);
+  line(c,root,[mix(root[0],knee[0],.75),mix(root[1],knee[1],.75)],shorts,29);
+  rect(c,ank[0]-12,ank[1]-8,25,11,5,"#263547");
+ }
+ rearNeckUpper(c,p);c.restore();
+}
+function rearNeckStage(c,s,t,speaking){
+ const m=rearNeckPose(s,t),p=m.p;
+ rect(c,350,590,580,22,10,"#4c8179");
+ frameCharacter(c,s,()=>rearNeckFigure(c,p));
+ if(s.display?.detailGuide!==false){
+  exercisePanel(c,875,163,370,385);txt(c,"हाथ का प्रतिरोध",1060,201,24,"#254f3a","bold");
+  txt(c,"सिर के पीछे दोनों हथेलियां",1060,231,19,"#496957","bold");
+  c.save();c.beginPath();c.rect(903,242,314,195);c.clip();c.translate(1060,435);c.scale(.66,.66);rearNeckUpper(c,p);c.restore();
+  txt(c,"पीछे से दृश्य",1060,442,16,"#496957");
+  txt(c,m.u<2?"तैयारी":m.u<m.hold?"हल्का प्रयास · सिर स्थिर":m.u<m.finish?"हाथ धीरे नीचे लाएं":"आराम",1060,471,19,"#254f3a","bold");
+  rect(c,911,489,298,10,5,"#dce9db");rect(c,911,489,298*(m.u/10),10,5,"#659a80");
+  txt(c,"बाकी "+Math.ceil((m.u<2?2:m.u<m.hold?m.hold:m.u<m.finish?m.finish:10)-m.u)+" सेकंड",1060,529,17,"#496957");
+ }
+ timer(c,t);txt(c,s.title,780,68,32,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");
+ rect(c,225,637,830,58,19,"#fffffff0");txt(c,m.phase,640,675,26,"#254f3a","bold");
+}
+
+function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(isRearNeck(s,t)){rearNeckStage(c,s,t,speaking);return;}if(s.exercise==="raisedFootMarch"){raisedFootMarchStage(c,s,t,speaking);return;}if(s.exercise==="shoulderRoll"){shoulderRollStage(c,s,t,speaking);return;}if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=solveFrontArms(prepareHands(p,s,t),s,t);if(p.rigName==="chairSit"||p.chair){if(p.view==="profile"||p.rigName==="chairSit")chairSitDraw(c);else frontChairDraw(c);}if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
 jokeBoard(c,s,t);frameCharacter(c,s,()=>figure(c,p,s,t,speaking));if(s.display?.detailGuide!==false){handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);}timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 
 // Optional framing for the regular character and mobility rigs; the dedicated
