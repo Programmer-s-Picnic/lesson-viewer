@@ -1098,30 +1098,62 @@ const yogaBackgrounds={
  golden:{sky:["#c0e0f2","#ffe8b2","#e0edc7"],hills:["#dce9b8","#b1d2a5","#8ab59a"],sun:"#ffcc72",water:true,flowers:false,clouds:true}
 };
 // Master-clock sunrise: one continuous sky and sun across every exercise.
+function dawnColor(a,b,k){
+ return "#"+[1,3,5].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),k)).toString(16).padStart(2,"0")).join("");
+}
+function dawnPalette(q){
+ // Continuous light interpolation across the whole hour, not a per-scene
+ // background switch. Colors include land/water as well as the sky.
+ const keys=[
+ {p:0,sky:["#344963","#877f91","#b99283"],hills:["#647580","#506a6b","#405e58"],water:"#536e79",cloud:"#aab3c5",sun:"#f5ab64"},
+ {p:1/6,sky:["#526b8a","#bc9296","#edbf9e"],hills:["#85968f","#678277","#567a66"],water:"#6b8d9a",cloud:"#c6c7d6",sun:"#ffb868"},
+ {p:5/12,sky:["#799fc1","#efc5a6","#f7d9af"],hills:["#aab7a0","#88aa87","#709b78"],water:"#90c1ce",cloud:"#e8e1da",sun:"#ffd17f"},
+ {p:2/3,sky:["#9bcde9","#f9e1bd","#e3ead0"],hills:["#c4d6a4","#a1c291","#82ac83"],water:"#abdbe2",cloud:"#f3f4ed",sun:"#ffdd88"},
+ {p:1,sky:["#ade0f3","#f9f1d4","#e2efd1"],hills:["#d5e7b0","#b0d0a0","#90ba8c"],water:"#b5e0e6",cloud:"#ffffff",sun:"#ffe3a0"}];
+ let i=0;while(i<keys.length-2&&q>=keys[i+1].p)i++;
+ const A=keys[i],B=keys[i+1],k=ease(clamp((q-A.p)/(B.p-A.p),0,1));
+ return {sky:A.sky.map((v,j)=>dawnColor(v,B.sky[j],k)),hills:A.hills.map((v,j)=>dawnColor(v,B.hills[j],k)),water:dawnColor(A.water,B.water,k),cloud:dawnColor(A.cloud,B.cloud,k),sun:dawnColor(A.sun,B.sun,k)};
+}
 function sunriseState(s,t){
  const b=s.background||{};if(b.mode!=="timedSunrise")return null;
- const d=Number.isFinite(s.sessionDuration)&&s.sessionDuration>0?s.sessionDuration:3600,p=clamp(t/d,0,1),cfg=b.sunrise||{},a=clamp(Number.isFinite(cfg.firstVisibleAt)?cfg.firstVisibleAt:d/3,0,d),z=clamp(Number.isFinite(cfg.fullyVisibleAt)?cfg.fullyVisibleAt:d*5/6,a,d);
- const horizon=440+Math.sin(1080/190)*42,R=62,hidden=horizon+R+10,full=horizon-R-16,final=clamp(Number.isFinite(cfg.endSunY)?cfg.endSunY:170,100,full);
- const u=clamp((t-a)/Math.max(.001,z-a),0,1),v=clamp((t-z)/Math.max(.001,d-z),0,1);
- // A disk just tangent to the local ridge at first visibility, then a
- // continuous rise. No scene-local phase can reset the position.
- const y=t<a?hidden: t<z?mix(hidden,full,ease(u)):mix(full,final,ease(v));
- const color=(x,y,k)=>"#"+[1,3,5].map(i=>Math.round(mix(parseInt(x.slice(i,i+2),16),parseInt(y.slice(i,i+2),16),k)).toString(16).padStart(2,"0")).join("");
- const k=ease(p),blendPalette=(a,b)=>a.map((v,i)=>color(v,b[i],k));
- return {p,y,visible:t>=a,sky:blendPalette(["#405c88","#e4a68f","#9caa94"],["#a9dff4","#fff3cd","#d8edc9"]),hills:blendPalette(["#8fada4","#70968c","#597f75"],["#d2e6a9","#a7d3a2","#85b68d"]),sun:color("#ffc184","#ffe29b",k),horizon};
+ const d=Number.isFinite(s.sessionDuration)&&s.sessionDuration>0?s.sessionDuration:3600,p=clamp(t/d,0,1),cfg=b.sunrise||{},
+ x=clamp(Number.isFinite(cfg.sunX)?cfg.sunX:330,120,1160),
+ a=clamp(Number.isFinite(cfg.firstVisibleAt)?cfg.firstVisibleAt:d/6,1,d-2),
+ z=clamp(Number.isFinite(cfg.fullyVisibleAt)?cfg.fullyVisibleAt:d/2,a+1,d-1);
+ const horizon=440+Math.sin(x/190)*42,R=62,hidden=horizon+R+42,rim=horizon+R,full=horizon-R-10,final=clamp(Number.isFinite(cfg.endSunY)?cfg.endSunY:170,100,full);
+ let y;
+ // Start below the ridge and move continuously from darkness to dawn,
+ // then from first rim to fully visible disk to the morning sky.
+ if(t<a)y=mix(hidden,rim,clamp(t/a,0,1));
+ else if(t<z)y=mix(rim,full,clamp((t-a)/(z-a),0,1));
+ else y=mix(full,final,clamp((t-z)/(d-z),0,1));
+ return {p,x,y,visible:y-R<horizon,horizon,R,...dawnPalette(p)};
 }
 function yogaScenery(c,s,t){
- const b=s.background||{},preset=yogaBackgrounds[typeof b==="string"?b:b.style],base=preset||{sky:["#e6f4ed","#f5e9ce","#a9c6a3"],hills:["#c3d8ba","#a9c8a5","#86aa86"],sun:"#f3ca81"},p={...base,...(typeof b==="object"?b:{})};
+ const b=s.background||{},preset=yogaBackgrounds[typeof b==="string"?b:b.style],base=preset||{sky:["#e6f4ed","#f5e9ce","#a9c6a3"],hills:["#c3d8ba","#a9c8a5","#86aa86"],sun:"#f3ca81"},
+ p={...base,...(typeof b==="object"?b:{}),...(b.mode==="timedSunrise"&&b.lockLandscape?{water:true,flowers:true,clouds:true}:{})};
  const dawn=sunriseState(s,t),sky=dawn?.sky||(Array.isArray(p.sky)&&p.sky.length===3?p.sky:base.sky),hills=dawn?.hills||(Array.isArray(p.hills)&&p.hills.length===3?p.hills:base.hills);
  let g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,sky[0]);g.addColorStop(.58,sky[1]);g.addColorStop(1,sky[2]);c.fillStyle=g;c.fillRect(0,0,1280,720);
  const sunY=dawn?dawn.y:Number.isFinite(p.sunY)?clamp(p.sunY,125,260):170;
- if(dawn){let glow=c.createRadialGradient(1080,Math.min(sunY,dawn.horizon),4,1080,Math.min(sunY,dawn.horizon),220);glow.addColorStop(0,"#ffe0a780");glow.addColorStop(1,"#ffe0a700");c.fillStyle=glow;c.fillRect(820,40,460,540);if(dawn.visible)ellipse(c,1080,sunY,62,62,dawn.sun);}
- else{if(preset){for(let i=0;i<5;i++)ellipse(c,1080,sunY,110-i*9,110-i*9,"#ffe7a219");}ellipse(c,1080,sunY,62,62,p.sun||base.sun);}
- if(p.clouds){for(let i=0;i<3;i++){let x=110+i*295+12*Math.sin(t/65+i),y=155+i%2*42;ellipse(c,x,y,58,12,"#ffffff83");ellipse(c,x-18,y-10,25,16,"#ffffff83");ellipse(c,x+14,y-6,32,15,"#ffffff83");}}
+ if(dawn){
+  const glowY=Math.min(sunY,dawn.horizon),strength=.17+.23*Math.sin(Math.PI*dawn.p*.8),x=dawn.x;
+  let glow=c.createRadialGradient(x,glowY,6,x,glowY,255);
+  glow.addColorStop(0,"rgba(255,194,112,"+strength+")");glow.addColorStop(1,"rgba(255,230,175,0)");
+  c.fillStyle=glow;c.fillRect(0,0,1280,640);
+  // The horizon (drawn afterward) naturally occludes the rising disk.
+  if(dawn.visible)ellipse(c,x,sunY,dawn.R,dawn.R,dawn.sun);
+ }else{if(preset){for(let i=0;i<5;i++)ellipse(c,1080,sunY,110-i*9,110-i*9,"#ffe7a219");}ellipse(c,1080,sunY,62,62,p.sun||base.sun);}
+ if(p.clouds){for(let i=0;i<3;i++){let x=110+i*390+12*Math.sin(t/200+i),y=155+i%2*42,cloud=dawn?dawn.cloud+"73":"#ffffff83";ellipse(c,x,y,58,12,cloud);ellipse(c,x-18,y-10,25,16,cloud);ellipse(c,x+14,y-6,32,15,cloud);}}
  for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,440+i*35);for(let x=0;x<=1280;x+=20)c.lineTo(x,440+i*35+Math.sin(x/190+i*1.3)*42);c.lineTo(1280,720);c.lineTo(0,720);c.fillStyle=hills[i];c.fill()}
- if(p.water){c.beginPath();c.moveTo(0,470);c.bezierCurveTo(260,431,1010,516,1280,450);c.lineTo(1280,533);c.bezierCurveTo(950,567,300,486,0,550);c.closePath();c.fillStyle="#b5e0e6";c.fill();for(let i=0;i<12;i++){let x=(i*113+20)%1280,y=485+17*Math.sin(x/220);line(c,[x,y],[x+35+8*Math.sin(t/4+i),y],"#f9fdfb99",2);}}
- if(p.flowers){for(let i=0;i<23;i++){let x=i<12?28+i*23:980+(i-12)*25,y=605+(i*37)%85;line(c,[x,y+13],[x,y],"#57895f",2);ellipse(c,x,y,4,4,["#fff0ad","#fff9e7","#f3a8a0"][i%3]);ellipse(c,x,y,1.5,1.5,"#c68d39");}}
+ if(p.water){c.beginPath();c.moveTo(0,470);c.bezierCurveTo(260,431,1010,516,1280,450);c.lineTo(1280,533);c.bezierCurveTo(950,567,300,486,0,550);c.closePath();c.fillStyle=dawn?.water||"#b5e0e6";c.fill();
+  for(let i=0;i<12;i++){let x=(i*113+20)%1280,y=485+17*Math.sin(x/220),brightness=dawn?Math.round(mix(35,130,dawn.p)).toString(16).padStart(2,"0"):"99";line(c,[x,y],[x+35+5*Math.sin(t/8+i),y],"#f9fdfb"+brightness,2);}
+  if(dawn&&dawn.visible){let k=ease(clamp((dawn.p-.16)/.5,0,1));for(let j=0;j<6;j++){let xx=dawn.x+Math.sin(j*2.1+t/25)*9,yy=491+j*6,ww=(36-j*4)*k;line(c,[xx-ww,yy],[xx+ww,yy],"#ffe2a35b",2);}}
+ }
+ if(p.flowers){for(let i=0;i<23;i++){let x=i<12?28+i*23:980+(i-12)*25,y=605+(i*37)%85,k=dawn?dawn.p:1,stem=dawnColor("#496b60","#57895f",k),f=dawnColor("#a7a4a0",["#fff0ad","#fff9e7","#f3a8a0"][i%3],k);line(c,[x,y+13],[x,y],stem,2);ellipse(c,x,y,4,4,f);ellipse(c,x,y,1.5,1.5,dawnColor("#8d7b51","#c68d39",k));}}
  ellipse(c,640,602,260,22,"#456e5538");
+ // Keep the existing dark-green scene titles readable against the dark
+ // predawn sky; the translucent backing fades away with the rising light.
+ if(dawn){let opacity=.72*(1-ease(clamp(dawn.p/.66,0,1)));if(opacity>.015)rect(c,301,31,950,80,20,"rgba(242,246,240,"+opacity+")");}
 }
 // A true shoulder roll in the sagittal plane, with stable pelvis, feet and
 // head. Both directions use whole cycles and ease into the neutral position.
