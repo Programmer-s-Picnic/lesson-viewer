@@ -1646,7 +1646,70 @@ function rearNeckStage(c,s,t,speaking){
  rect(c,225,637,830,58,19,"#fffffff0");txt(c,m.phase,640,675,26,"#254f3a","bold");
 }
 
-function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(isRearNeck(s,t)){rearNeckStage(c,s,t,speaking);return;}if(s.exercise==="raisedFootMarch"){raisedFootMarchStage(c,s,t,speaking);return;}if(s.exercise==="transitionRest"){let r=t-s.start;detailedStage(c,{...s,exercise:"guidedShavasana",transitionRecovery:true,phases:[{at:0,duration:s.duration,action:"rise"}]},s.start+Math.min(s.duration-.01,r),speaking);return;}if(s.exercise==="shoulderRoll"){shoulderRollStage(c,s,t,speaking);return;}if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=solveFrontArms(prepareHands(p,s,t),s,t);if(p.rigName==="chairSit"||p.chair){if(p.view==="profile"||p.rigName==="chairSit")chairSitDraw(c);else frontChairDraw(c);}if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
+// Supine bridge: phase-driven fixed shoulder, head, foot and hand contacts.
+// The hips travel on a torso-length arc; two equal-length leg segments
+// reach the same planted ankle throughout each lift and lower.
+function bridgeState(s,t){
+ const r=clamp(t-s.start,0,s.duration-.0001),ph=window.yogaPhase(s,r);
+ let name=ph?.action||"rest",progress=clamp(ph?.progress||0,0,1);
+ let q=name==="bridgeLift"?ease(progress):name==="bridgeHold"?1:name==="bridgeLower"?1-ease(progress):0;
+ const shoulder=[-112,-20],length=140,lift=(s.display?.gentleRange===true?26:38)*q;
+ const hip=[shoulder[0]+Math.sqrt(length*length-lift*lift),shoulder[1]-lift];
+ const ankles=[[119,-9],[130,-9]];
+ const legs=ankles.map((ank,i)=>{const root=[hip[0]+(i===0?-4:4),hip[1]];return {root,...ik(root,ank,78,78,1),ank};});
+ return {r,ph,q,shoulder,hip,legs,rep:ph?.rep||1,name};
+}
+function bridgeStage(c,s,t,speaking){
+ const b=bridgeState(s,t),{shoulder,hip}=b;
+ exercisePanel(c,55,150,1170,433);
+ // A stable mat and a large, unobstructed sagittal view.
+ txt(c,"बगल से दृश्य · कमर और कूल्हों की गति",640,193,23,"#254f3a","bold");
+ rect(c,150,509,980,16,8,"#54867c");
+ line(c,[150,525],[1130,525],"#91ac9b",2);
+ c.save();c.translate(660,509);c.scale(2.48,2.48);
+ // The same feet stay in exactly the same place on the floor.
+ function leg(l,far){
+  const v=far?"#b68467":skin,g=far?v:skinGradient(c,l.joint[0],l.joint[1],20,32);
+  taperedLimb(c,l.root,l.joint,17,11,far?"#29384b":shorts,"#263547");
+  taperedLimb(c,l.joint,l.ank,10.5,6,g);ellipse(c,...l.joint,8,8,g);
+  // Flat bare foot with a visible sole touching the mat.
+  c.save();c.translate(...l.ank);
+  c.beginPath();c.moveTo(-8,8);c.quadraticCurveTo(-11,1,-5,-8);c.quadraticCurveTo(4,-12,8,-5);c.lineTo(22,-4);c.quadraticCurveTo(29,-2,27,5);c.quadraticCurveTo(15,10,-8,8);c.closePath();
+  c.fillStyle=far?v:skin;c.fill();c.strokeStyle="#ac765a";c.lineWidth=.9;c.stroke();c.restore();
+ }
+ leg(b.legs[0],true);
+ // Far arm stays relaxed, in contact with the mat.
+ const root=[shoulder[0]-3,shoulder[1]+8],el=[-55,-9],w=[10,-6];
+ taperedLimb(c,root,el,8.5,6.7,"#b68467");taperedLimb(c,el,w,6.7,4.8,"#b68467");
+ // Neck and shirt rotate together around the stationary shoulders.
+ const length=140,dx=hip[0]-shoulder[0],dy=hip[1]-shoulder[1],angle=Math.atan2(dy,dx);
+ c.save();c.translate(...shoulder);c.rotate(angle);
+ rect(c,-17,-15,35,27,10,skin);
+ const sg=c.createLinearGradient(0,-20,0,20);sg.addColorStop(0,"#0b648e");sg.addColorStop(.48,"#2196c0");sg.addColorStop(1,"#08729e");
+ c.beginPath();c.moveTo(-8,-19);c.quadraticCurveTo(9,-25,30,-21);c.lineTo(length-7,-18);c.quadraticCurveTo(length+13,0,length-3,17);c.lineTo(12,19);c.quadraticCurveTo(-17,15,-8,-19);c.closePath();c.fillStyle=sg;c.fill();c.strokeStyle="#075f81";c.lineWidth=1;c.stroke();
+ txt(c,"Champuter",63,4,11,"white","bold");c.restore();
+ leg(b.legs[1],false);
+ // Near arm rests on the mat in every phase; no weight on the head/neck.
+ const a=[shoulder[0],shoulder[1]+8],e=[-52,-9],hand=[16,-6],g=skinGradient(c,-44,-12,70,19);
+ taperedLimb(c,a,e,9,6.7,g);taperedLimb(c,e,hand,6.7,4.8,g);
+ drawHand(c,hand,-Math.PI/2,"floor",1,skin,.05,.82);
+ // Face turns upward, head stays supported; no independent neck motion.
+ c.save();c.translate(-157,-30);c.scale(.76,.76);profileHead(c,[0,0],-Math.PI/2,"rest",t,false);c.restore();
+ c.restore();
+ // A fixed contact marker for feet and shoulders, separate from the anatomy.
+ const x=660+hip[0]*2.48,y=509+hip[1]*2.48;
+ let cue=b.name==="bridgeLift"?"कूल्हे धीरे ऊपर उठाएं":b.name==="bridgeHold"?"सांस सहज · कमर पर जोर नहीं":b.name==="bridgeLower"?"कमर धीरे नीचे लाएं":b.name==="prepare"?"घुटने मोड़े · पैर जमीन पर":"कमर ढीली · सहज श्वास";
+ if(["bridgeLift","bridgeHold","bridgeLower"].includes(b.name)){
+  c.save();c.setLineDash([5,5]);line(c,[x,y-20],[x,441],"#4d947c",2);c.setLineDash([]);c.restore();
+  ellipse(c,x,y-20,5,5,"#3c8b70");
+ }
+ txt(c,"सिर, कंधे और पैर स्थिर",640,549,21,"#254f3a","bold");
+ txt(c,b.name==="prepare"?"तैयारी":b.name==="rest"&&b.r>=26?"दोहराव पूरे 2 / 2":"दोहराव "+b.rep+" / 2",640,574,17,"#496957");
+ timer(c,t);txt(c,s.title,780,68,32,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");
+ rect(c,130,637,1020,58,19,"#fffffff0");txt(c,cue,640,675,27,"#254f3a","bold");
+}
+
+function drawYogaArtwork(c,s,t,speaking){yogaScenery(c,s,t);if(s.exercise==="gluteBridge"){bridgeStage(c,s,t,speaking);return;}if(isRearNeck(s,t)){rearNeckStage(c,s,t,speaking);return;}if(s.exercise==="raisedFootMarch"){raisedFootMarchStage(c,s,t,speaking);return;}if(s.exercise==="transitionRest"){let r=t-s.start;detailedStage(c,{...s,exercise:"guidedShavasana",transitionRecovery:true,phases:[{at:0,duration:s.duration,action:"rise"}]},s.start+Math.min(s.duration-.01,r),speaking);return;}if(s.exercise==="shoulderRoll"){shoulderRollStage(c,s,t,speaking);return;}if(s.exercise==="humorousDialogue"){dialogueStage(c,s,t,speaking);return;}if(s.exercise==="toeRaise"||s.exercise==="heelRaise"||s.exercise==="ankleHeelWarmup"||s.title==="टखने और एड़ियां"||s.title==="एड़ियों का अभ्यास"){raiseStage(c,s,t,speaking);return;}if(s.exercise==="katiChakrasana"||s.title.includes("कटि")){katiStage(c,s,t,speaking);return;}if(s.exercise?.startsWith("meditation")){detailedStage(c,{...s,exercise:"guidedShavasana"},t,speaking);return;}if(detailedKinds.has(s.exercise)){detailedStage(c,s,t,speaking);return;}if(mobilityKinds.has(s.exercise)){let m=mobilityState(s,t);rect(c,350,590,580,25,12,"#4c8179");frameCharacter(c,s,()=>mobilityFigure(c,m,t,speaking));if(s.display?.detailGuide!==false)mobilityGuide(c,m,s,t);timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,m.label,640,675,26,"#254f3a","bold");return;}let [p,label]=select(s,t);if(p.view!=="supine")rect(c,350,590,580,25,12,"#4c8179");p=solveFrontArms(prepareHands(p,s,t),s,t);if(p.rigName==="chairSit"||p.chair){if(p.view==="profile"||p.rigName==="chairSit")chairSitDraw(c);else frontChairDraw(c);}if(p.rigName==="wall"){const x=640+1.12*WALL_FACE;rect(c,x,160,132,430,7,"#d8dfd6");rect(c,x+4,163,128,424,4,"#e8ede5");line(c,[x,165],[x,590],"#819c8d",4);line(c,[x+20,582],[x+118,582],"#aebeb0",3);txt(c,"दीवार",x+66,193,20,"#496957","bold");}
 jokeBoard(c,s,t);frameCharacter(c,s,()=>figure(c,p,s,t,speaking));if(s.display?.detailGuide!==false){handDetail(c,p,s,t);neckGuide(c,p,s,t);kapalGuide(c,p,s,t);}timer(c,t);txt(c,s.title,780,68,35,"#254f3a","bold");txt(c,"CHAMPUTER  ·  YOGA STUDIO",780,101,16,"#496957","bold");rect(c,230,637,820,58,19,"#fffffff0");txt(c,label,640,675,28,"#254f3a","bold")};
 
 // Optional framing for the regular character and mobility rigs; the dedicated
