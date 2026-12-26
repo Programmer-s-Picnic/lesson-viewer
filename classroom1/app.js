@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>{[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i));if(i>=0&&i<$("sceneSelect").options.length)$("sceneSelect").value=String(i);});
 // Shared branding runs only on fully rendered visible lesson frames.
 const renderLessonFrame=player.render.bind(player);
-player.render=function(){if(!player.project||player.rebuilding)return renderLessonFrame();const result=renderLessonFrame();globalThis.LWCBranding?.draw(player.canvas.getContext("2d"));return result;};
+player.render=function(){if(!player.project||player.rebuilding)return renderLessonFrame();const result=renderLessonFrame();globalThis.LWCBranding?.draw(player.canvas.getContext("2d"),player.state.time,player.state.branding?.kind);return result;};
 let project,busy=false,recording=null;
 const key="lwc-classroom1-v1",studioKey="lwc-classroom1-voice-preferences-v1";
 function loadVoicePreferences(){try{return JSON.parse(localStorage.getItem(studioKey)||"{}")||{}}catch(e){return {}}}

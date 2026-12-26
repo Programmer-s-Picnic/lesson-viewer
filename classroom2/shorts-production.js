@@ -54,7 +54,7 @@ function paint(){
  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,"#102b49");g.addColorStop(1,"#071725");c.fillStyle=g;c.fillRect(0,0,W,H);
  round(48,42,984,8,4,"#efc468");font(34,true);c.textBaseline="top";c.fillStyle="#f4d28a";c.fillText("LEARN WITH CHAMPAK",58,77);
  font(25);c.fillStyle="#a8c8e8";c.textAlign="right";c.fillText("PROGRAMMER’S PICNIC",1020,85);c.textAlign="left";
- if(!s){fitText("Shorts Factory 2.0\nBuild or import a Short",70,300,940,600,76,40,"#fff",{bold:true});globalThis.LWCBranding?.draw(c,0);return}
+ if(!s){fitText("Shorts Factory 2.0\nBuild or import a Short",70,300,940,600,76,40,"#fff",{bold:true});return}
  const time=busy?Math.max(0,(performance.now()-sceneStart)/1000):0,code=isCode(s),count=/^[1-9][0-9]?$/.test(player.state.message||"")&&hasCountdown(s)?player.state.message:"";
  fitText(s.heading,65,150,950,230,78,40,"#fff",{bold:true});
  const large=$("v2Layout").value==="visual"||code||count;
@@ -82,7 +82,8 @@ function paint(){
  round(65,1820,Math.max(8,950*progress),9,4,"#f2cb73");
  font(27,true);c.fillStyle="#b8d6ef";c.fillText("www.learnwithchampak.live",65,1853);
  c.textAlign="right";c.fillText((sceneIndex+1)+" / "+snapshot.v.scenes.length,1015,1853);c.textAlign="left";
- globalThis.LWCBranding?.draw(c,elapsed);
+ const branding=globalThis.LWCBranding;
+ if(branding)branding.draw(c,elapsed,branding.segmentPhase(sceneIndex,snapshot.v.scenes.length,time,Number(s.duration)||1));
 }
 function syncVoiceSelectors(lang){
  const defaults=STUDIO_PRESETS[lang],voices=globalThis.speechSynthesis?.getVoices()||[];

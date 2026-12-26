@@ -81,7 +81,8 @@ async function paint(ctx,s,progress=1){
  ctx.restore();
  ctx.fillStyle="#061a2bdd";ctx.fillRect(0,H-190,W,190);ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="800 40px system-ui";ctx.fillText(state.teacherName||"Your Teacher",60,H-108);ctx.font="500 31px system-ui";ctx.fillStyle="#bae6fd";ctx.fillText(state.channelName||"",60,H-58);ctx.textAlign="right";ctx.fillStyle=state.accentColor;ctx.font="700 30px system-ui";ctx.fillText(state.website||"",W-60,H-70);
  if(state.logo){try{const logo=await imageFrom(state.logo);ctx.save();ctx.fillStyle="#ffffffee";rounded(ctx,W-245,70,175,125,20);drawContainedImage(ctx,logo,W-230,82,145,100);ctx.restore()}catch(e){}}
- globalThis.LWCBranding?.draw(ctx);
+ const branding=globalThis.LWCBranding,duration=Math.max(1,Number(s.duration)||1);
+ if(branding)branding.draw(ctx,progress*duration,branding.segmentPhase(state.slides.indexOf(s),state.slides.length,progress*duration,duration));
 }
 let previewSeq=0;
 async function drawPreview(progress=1){const seq=++previewSeq,ctx=$("preview").getContext("2d"),s=current();ctx.clearRect(0,0,W,H);if(!s){ctx.fillStyle="#075985";ctx.fillRect(0,0,W,H);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="800 80px system-ui";ctx.fillText("Create your first slide",W/2,H/2);return}await paint(ctx,s,progress);if(seq!==previewSeq)return;$("slidePosition").textContent=`Slide ${state.current+1} of ${state.slides.length}`}

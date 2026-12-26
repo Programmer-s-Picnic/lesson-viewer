@@ -1,9 +1,9 @@
-import {Player,validate,voiceSettings} from "./engine/player.js?v=staging12";
+import {Player,validate,voiceSettings} from "./engine/player.js?v=branding-2";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i)));
 // Shared branding runs only on fully rendered visible lesson frames.
 const renderLessonFrame=player.render.bind(player);
-player.render=function(){if(!player.project||player.rebuilding)return renderLessonFrame();const result=renderLessonFrame();globalThis.LWCBranding?.draw(player.canvas.getContext("2d"));return result;};
+player.render=function(){if(!player.project||player.rebuilding)return renderLessonFrame();const result=renderLessonFrame();globalThis.LWCBranding?.draw(player.canvas.getContext("2d"),player.state.time,player.state.lwcBrandPhase);return result;};
 let project,busy=false,recording=null;
 const key="lwc-classroom-local-v1";
 function saveLocal(){try{localStorage.setItem(key,JSON.stringify(project))}catch(e){status("Autosave unavailable; save JSON manually.")}}

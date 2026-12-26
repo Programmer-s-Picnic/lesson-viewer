@@ -304,7 +304,8 @@
   paint = async function paintWithClearSpokenCaptions(ctx, slide, progress = 1) {
     await originalPaint(ctx, slide, progress);
     drawKaraoke(ctx, slide, progress);
-    globalThis.LWCBranding?.draw(ctx);
+    const branding=globalThis.LWCBranding,duration=slidePlaybackDuration(slide);
+    if(branding&&slide)branding.draw(ctx,progress*duration,branding.segmentPhase(state.slides.indexOf(slide),state.slides.length,progress*duration,duration));
   };
 
   // Boundary-aware speech synthesis. The project preview waits three seconds

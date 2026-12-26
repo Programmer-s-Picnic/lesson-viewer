@@ -42,7 +42,6 @@ const foot=overlay.querySelector("#lwcPresentationFoot");
 const count=overlay.querySelector("#lwcPresentationCount");
 const closeButton=overlay.querySelector("#lwcPresentationClose");
 const card=overlay.querySelector("#lwcPresentationCard");
-globalThis.LWCBranding?.attachDOM(card);
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 const raf=cb=>requestAnimationFrame(cb);
 const source={code:"",output:"",error:""};
