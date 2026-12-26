@@ -305,6 +305,7 @@
   paint = async function paintWithClearSpokenCaptions(ctx, slide, progress = 1) {
     await originalPaint(ctx, slide, progress);
     drawKaraoke(ctx, slide, progress);
+    globalThis.LWCBranding?.draw(ctx);
   };
 
   // One authoritative speaking engine for preview, capture and automatic export.
@@ -405,6 +406,7 @@
     };
   }
 
+  window.addEventListener("load",()=>drawPreview());
   window.addEventListener("beforeunload", () => {
     liveSpeechWord = -1;
     liveSpeechSlideId = "";

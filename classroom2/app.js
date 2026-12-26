@@ -4,6 +4,9 @@ import {directScene} from "./engine/director.js?v=voices37";
 import {Player,validate,voiceSettings,DEFAULT_VOICE,AUTO_VOICE,findMadhur,isMadhurDefault,resolveVoice,studioConfig,findStudioVoice,STUDIO_PRESETS,studioVoiceChoices,studioRole} from "./engine/player.js?v=23.1";
 const $=id=>document.getElementById(id),status=m=>$("status").textContent=m;
 const player=new Player($("canvas"),status,i=>{[...$("scenes").children].forEach((el,n)=>el.classList.toggle("active",n===i));if(i>=0&&i<$("sceneSelect").options.length)$("sceneSelect").value=String(i);if(i>=0)renderTimeline(i);});
+// Shared branding runs only on fully rendered visible lesson frames.
+const renderLessonFrame=player.render.bind(player);
+player.render=function(){if(!player.project||player.rebuilding)return renderLessonFrame();const result=renderLessonFrame();globalThis.LWCBranding?.draw(player.canvas.getContext("2d"));return result;};
 let project,busy=false,recording=null;
 function pythonApproval(){const runs=pythonRuns(project);if(!runs.length||player.pythonTrusted)return true;const ok=confirm("This lesson contains "+runs.length+" executable Python program(s). Only run code you authored or have reviewed, including imported files. The browser worker is not a hardened security sandbox. Review the lesson JSON first. Allow execution?");if(ok)player.pythonTrusted=true;return ok;}
 function updatePythonPanel(){const runs=pythonRuns(project);$("pythonInfo").textContent=runs.length?runs.length+" actual Python run(s). Review code before approving. Packages are prepared separately from execution.":"Legacy lesson — program output is authored/simulated.";$("pythonRunList").replaceChildren(...runs.map(a=>new Option(a.id,String(a.id))));$("pythonPreflight").disabled=!runs.length||busy;$("pythonOpenEditor").disabled=!runs.length||busy;$("pythonResults").textContent="";}

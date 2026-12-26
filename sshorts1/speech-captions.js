@@ -304,6 +304,7 @@
   paint = async function paintWithClearSpokenCaptions(ctx, slide, progress = 1) {
     await originalPaint(ctx, slide, progress);
     drawKaraoke(ctx, slide, progress);
+    globalThis.LWCBranding?.draw(ctx);
   };
 
   // Boundary-aware speech synthesis. The project preview waits three seconds
@@ -381,6 +382,7 @@
     };
   }
 
+  window.addEventListener("load",()=>drawPreview());
   window.addEventListener("beforeunload", () => {
     liveSpeechWord = -1;
     liveSpeechSlideId = "";

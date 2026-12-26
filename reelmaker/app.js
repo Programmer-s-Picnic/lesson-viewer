@@ -1352,6 +1352,7 @@ const App = (() => {
       }
 
       draw.drawOverlayOnCanvas(ctx, slide, width, height, motionProgress);
+      globalThis.LWCBranding?.draw(ctx,elapsedMs/1000);
     },
 
     async loadImageFromSlide(slide) {
