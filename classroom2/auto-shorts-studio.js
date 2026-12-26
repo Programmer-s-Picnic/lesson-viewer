@@ -32,7 +32,7 @@ $("generate").onclick=()=>{
  try{const pick=$("language").value,selectedSources=pick==="auto"?[...sources.values()]:pick==="both"?["en","hi"].map(l=>sources.get(l)):[sources.get(pick)];
  if(!selectedSources.length||selectedSources.some(p=>!p))throw Error("Load the original JSON for each requested language. Automatic translation is not used.");
  const url=$("videoUrl").value.trim();if(url&&!/^https?:\/\/(www\.|m\.)?(youtube\.com\/|youtu\.be\/)/i.test(url))throw Error("Enter a valid YouTube video URL.");
- const opts={duration:Number($("duration").value),count:Number($("count").value),mode:$("mode").value,categories:[...$("categories input:checked")].map(x=>x.value),url};
+ const opts={duration:Number($("duration").value),count:Number($("count").value),mode:$("mode").value,categories:[...$("categories").querySelectorAll("input:checked")].map(x=>x.value),url};
  if(!opts.categories.length)throw Error("Choose at least one category.");
  const output=selectedSources.map(p=>generateShorts(p,opts));const valid=[],notes=[];
  for(const r of output){for(const s of r.shorts){try{validate(s.project);valid.push(s)}catch(e){notes.push(s.title+" — "+e.message)}}notes.push(...r.skipped.map(s=>label(r.language)+": "+s));}
