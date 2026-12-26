@@ -103,3 +103,6 @@ Voice preset preferences are also remembered in browser storage for subsequently
 
 ## V0.1.38 — Embedded live footage
 `playClip` accepts an embedded `data:video/mp4;base64,...` or WebM asset, duration (seconds), optional volume (default muted), and optional `narration` containing a standard speak action. The video is drawn directly into the recording canvas with captions; narration uses Voice Studio. The clip holds its last frame until the next visual action if narration runs long. Stop releases media. Clips are pretrimmed; no timeline editor or background music mixer yet. Embedded media increases JSON size; save manually instead of relying on localStorage. Use desktop Edge and share system audio during recording. Browser video decoding and online speech must be tested on the target device.
+
+## V2.4 — Auto Shorts
+Open [Auto Shorts Studio](auto-shorts.html) from Classroom2 with the active applied lesson, or upload existing version 1 JSONs. It creates validated portrait projects, extracts self-contained scenes, supports source-grounded reimagining and authored code/output challenges, and exports publishing ZIPs and individual/batch WebMs. See [Auto Shorts guide](auto-shorts-guide.html) for limitations and the bilingual workflow. Run tests with `node --test classroom2/tests/auto-shorts.test.mjs` from repo root.
