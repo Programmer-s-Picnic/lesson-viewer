@@ -34,7 +34,7 @@ function mount(){
  const q=id=>document.getElementById(id), editor=q("screenplayText"), status=q("screenplayStatus");
  try{editor.value=localStorage.getItem("lwc-classroom2-screenplay-v1")??sample;}catch{editor.value=sample;}
  editor.addEventListener("input",()=>{try{localStorage.setItem("lwc-classroom2-screenplay-v1",editor.value)}catch{}});
- function apply(play){try{if(q("apply").disabled)throw Error("Stop playback or recording first.");const p=compile(editor.value);q("json").value=JSON.stringify(p,null,2);q("apply").click();status.textContent="Compiled "+p.scenes.length+" scenes. "+(play?"Starting playback.":"Lesson loaded.");if(play)q("play").click();}catch(e){status.textContent=e.message;}}
+ function apply(play){try{if(q("apply").disabled)throw Error("Stop playback or recording first.");const p=compile(editor.value);q("json").value=JSON.stringify(p,null,2);q("apply").click();if(!q("status").textContent.startsWith("Ready:"))throw Error(q("status").textContent||"Lesson could not be applied.");status.textContent="Compiled "+p.scenes.length+" scenes. "+(play?"Starting playback.":"Lesson loaded.");if(play)q("play").click();}catch(e){status.textContent=e.message;}}
  q("screenplayValidate").onclick=()=>{try{const p=compile(editor.value);status.textContent="Valid screenplay: "+p.scenes.length+" scenes.";}catch(e){status.textContent=e.message;}};
  q("screenplayApply").onclick=()=>apply(false);q("screenplayPlay").onclick=()=>apply(true);
  q("screenplaySample").onclick=()=>{if(confirm("Replace screenplay draft with sample?")){editor.value=sample;editor.dispatchEvent(new Event("input"));}};
@@ -42,3 +42,4 @@ function mount(){
  q("screenplayOpen").onchange=async e=>{const f=e.target.files[0];if(f&&confirm("Replace screenplay draft with this file?")){editor.value=await f.text();editor.dispatchEvent(new Event("input"));}e.target.value="";};
 }
 mount();
+
