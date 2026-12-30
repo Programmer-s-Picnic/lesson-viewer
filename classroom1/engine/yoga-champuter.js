@@ -712,7 +712,8 @@ if(["elbowFlex","forearmRotate","scapularRetraction","chestOpen","uprightPosture
 if(s.exercise==="crossMarch"||s.exercise==="marchInPlace"){let q=blend(stand,stand,0),u=r%2,k= Math.sin(u*Math.PI),side=k>=0?-1:1,e=Math.abs(Math.sin(r*Math.PI));side=Math.floor(r)%2?-1:1;q.freeLegs=true;q[side<0?"lk":"rk"]=[side*42,-65-30*e];q[side<0?"la":"ra"]=[side*43,-45*e];for(let j of [-1,1]){let forward=j!==side,amount=e*(forward?1:-1),root=[j*37,q.n[1]],goal=[j*(60+5*e),-158-73*Math.max(0,amount)+5*Math.min(0,amount)],arm=ik(root,goal,65,65,j);q[j<0?"le":"re"]=arm.joint;q[j<0?"lw":"rw"]=arm.end;}return [q,"विपरीत हाथ और पैर · सहज लय"];}
 if(s.exercise==="rest"&&s.previousExercise==="chairSit")return [chairSitState(0).p,"कुर्सी पर आराम · सहज श्वास"];
 if(s.exercise==="rest"&&s.previousExercise==="wallPushup")return [stand,"सीधे खड़े हों · कंधे ढीले"];
-if(s.exercise==="bhastrika"||s.exercise==="naturalBreathing"||s.exercise==="abdominalBreathing"||s.exercise==="breathingPrepare"||s.exercise==="breathingRest"||s.exercise==="rest"||s.exercise==="transitionRest")return [seated,"सहज श्वास · आराम"];
+if(s.exercise==="bhastrika"){const ph=window.yogaPhase(s,r);return [seated,r<10?"चक्कर, उच्च रक्तचाप या हृदय रोग में सामान्य श्वास":ph?.label||"सहज श्वास"]; }
+if(s.exercise==="naturalBreathing"||s.exercise==="abdominalBreathing"||s.exercise==="breathingPrepare"||s.exercise==="breathingRest"||s.exercise==="rest"||s.exercise==="transitionRest")return [seated,"सहज श्वास · आराम"];
 if(s.exercise==="chairSit"||title==="बैठना और उठना"){let m=chairSitState(r,s.movementPlan?.forwardReach);return [m.p,m.phase];}
 if(s.exercise==="freeSquat")return [fitnessSquat(r),"कूल्हे पीछे · घुटने मोड़ें · फिर सीधे खड़े हों"];
 if(s.exercise==="standingLegCircle"||s.exercise==="legCircle")return fitnessLegCircle(r,s.movementPlan?.phaseSeconds||15);
@@ -1735,14 +1736,14 @@ function pranayamaCloseup(c,s,t){
  rect(c,18,220,1244,411,22,"#f7fbf7","#aec9b5");
  c.beginPath();c.roundRect(28,230,1224,391,17);c.clip();
  if(bellows||belly||k||torso){
-  label=bellows?"भस्त्रिका · दोनों दिशाओं में सक्रिय श्वास":k?"कपालभाति · पेट और नाक":torso?"दीर्घ श्वसन · तीन भाग":"उदर श्वसन · पेट पर हाथ";
+  label=bellows?"भस्त्रिका · लयबद्ध श्वास का प्रदर्शन":k?"कपालभाति · पेट और नाक":torso?"दीर्घ श्वसन · तीन भाग":"उदर श्वसन · पेट पर हाथ";
   let contract=0;
   if(k){const state=kapalState(s,t),u=local%1;
    if(state.practice){contract=state.contract;action=state.exhale?"exhale":"inhale";}
    else if(demo){contract=u<.25?ease(u/.25):1-ease((u-.25)/.75);action=u<.25?"exhale":"inhale";}
    sub=active||demo?(action==="exhale"?"सक्रिय श्वास बाहर":"श्वास अपने आप अंदर"):"सहज श्वास · विश्राम";
   }else if(bellows){sub=active||demo?(action==="inhale"?"सक्रिय श्वास अंदर":"सक्रिय श्वास बाहर"):"सामान्य श्वास · विश्राम";}else sub=action==="inhale"?"साँस अंदर · पेट सहज फैलता है":"साँस बाहर · पेट वापस आता है";
-  c.save();c.translate(545,410);c.scale(1.55,1.55);
+  c.save();c.translate(bellows?435:545,410);const closeupScale=bellows?1.26:1.55;c.scale(closeupScale,closeupScale);
   const b=k?21-18*contract:5+15*expansion;
   profileHead(c,[0,-57],0,"",t,false);
   c.beginPath();c.moveTo(-29,-12);c.lineTo(-36,118);c.quadraticCurveTo(2,132,34,118);c.bezierCurveTo(43+b,108,43+b,64,30,28);if(bellows)c.quadraticCurveTo(26+9*expansion,4,26,-12);else c.lineTo(26,-12);c.closePath();c.fillStyle=shirt;c.fill();c.strokeStyle="#376b73";c.lineWidth=1.5;c.stroke();
