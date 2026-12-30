@@ -1828,8 +1828,31 @@ function dialogueStage(c,s,t,speaking){
  txt(c,"Champuter",420,620,20,"#254f3a","bold");txt(c,"Anita",850,620,20,"#254f3a","bold");
  timer(c,t);txt(c,s.title,780,68,30,"#254f3a","bold");rect(c,120,637,1040,58,16,"#fffffff2");txt(c,cue?(anita?"अनीता: ":"चमप्यूटर: ")+cue.text:"हास्य · स्वाभाविक मुस्कान",640,675,25,"#254f3a","bold");
 }
+function retentionEducation(c,s,t){
+ const demo=s.retentionDemo,r=t-s.start;
+ if(!demo||demo.mode!=="observeOnly"||r<demo.at||r>=demo.at+demo.duration)return false;
+ c.save();
+ try{
+  rect(c,34,219,1212,399,22,"#f8fbf7","#aac9b4");
+  txt(c,demo.topic,640,267,29,"#254f3a","bold");
+  txt(c,"कुंभक · उन्नत श्वास विधि का परिचय",640,306,23,"#46695b");
+  const labels=["पूरक","कुंभक","रेचक"],descriptions=["श्वास अंदर","श्वास का ठहराव","श्वास बाहर"];
+  for(let i=0;i<3;i++){
+   const cx=237+i*403,cy=385,center=i===1;
+   rect(c,cx-148,cy-44,296,105,17,center?"#e8efdc":"#e6f3ec",center?"#aab97b":"#c0d9c8");
+   txt(c,labels[i],cx,cy-5,29,"#254f3a","bold");txt(c,descriptions[i],cx,cy+33,22,"#46695b");
+   if(i<2){line(c,[cx+160,cy+9],[cx+241,cy+9],"#739784",4);line(c,[cx+230,cy],[cx+241,cy+9],"#739784",4);line(c,[cx+230,cy+18],[cx+241,cy+9],"#739784",4);}
+  }
+  // Animate a neutral breathing illustration, not a timed breath-hold cue.
+  const u=.5+.5*Math.sin((r-demo.at)*Math.PI/2);
+  ellipse(c,640,481,24+6*u,24+6*u,"#b5dccc","#79b09a");
+  txt(c,"केवल जानकारी · सामान्य श्वास जारी रखें",640,558,28,"#254f3a","bold");
+  rect(c,170,637,940,58,17,"#fffffff5");txt(c,"सहज श्वास · कुंभक का परिचय",640,675,25,"#254f3a","bold");
+ }finally{c.restore();}
+ return true;
+}
 function yogaOverlay(c,s,t,mirrored){let x=mirrored?1280:0,r=clamp(t-s.start,0,s.duration),ph=window.yogaPhase(s,r),labels={forward:"आगे की ओर",backward:"पीछे की ओर",rest:"विश्राम",prepare:"तैयारी",practice:"अभ्यास",hipCircle:"कूल्हे से छोटे गोले",goalSelection:"आज का लक्ष्य चुनें",visualization:"अपने लक्ष्य की कल्पना करें",resolveAndSilence:"आज का संकल्प",gradualRecovery:"धीरे वापस आएं",breath:"सहज श्वास",gratitude:"आभार"};let d=s.display||{};c.save();c.translate(x,48);if(d.sceneCountdown!==false||d.progressBar!==false){rect(c,20,112,380,28,9,"#fffffff2");if(d.progressBar!==false)rect(c,20,112,380*clamp(r/s.duration,0,1),28,9,"#b8dbc4");if(d.sceneCountdown!==false)txt(c,"अभ्यास शेष "+Math.ceil(Math.max(0,s.duration-r))+" सेकंड",210,132,16,"#254f3a","bold");}
-if(ph&&(d.phaseCountdown!==false||d.phaseProgressBar!==false)){let label=ph.label||ph.name||labels[ph.action]||s.title;if(ph.nostril)label=(ph.nostril==="left"?"बायां":"दायां")+" नथुना · "+(ph.action==="inhale"?"श्वास लें":"श्वास छोड़ें");if(ph.leg)label=(ph.leg==="right"?"दायां":"बायां")+" पैर"+(ph.direction?" · "+(ph.direction==="clockwise"?"एक दिशा":"विपरीत दिशा"):ph.action==="stretch"?" · हल्का खिंचाव":"");rect(c,895,112,365,102,12,"#fffffff4","#b6cbb8");txt(c,label,1077,137,18,"#254f3a","bold");if(d.phaseCountdown!==false)txt(c,Math.ceil(ph.remaining)+" सेकंड"+(ph.cycle?" · चक्र "+ph.cycle:""),1077,170,24,"#254f3a","bold");if(d.phaseProgressBar!==false){rect(c,920,185,315,12,6,"#dce9db");rect(c,920,185,315*clamp(ph.progress,0,1),12,6,"#397e66");}}
+if(ph&&!(s.retentionDemo?.mode==="observeOnly"&&r>=s.retentionDemo.at&&r<s.retentionDemo.at+s.retentionDemo.duration)&&(d.phaseCountdown!==false||d.phaseProgressBar!==false)){let label=ph.label||ph.name||labels[ph.action]||s.title;if(ph.nostril)label=(ph.nostril==="left"?"बायां":"दायां")+" नथुना · "+(ph.action==="inhale"?"श्वास लें":"श्वास छोड़ें");if(ph.leg)label=(ph.leg==="right"?"दायां":"बायां")+" पैर"+(ph.direction?" · "+(ph.direction==="clockwise"?"एक दिशा":"विपरीत दिशा"):ph.action==="stretch"?" · हल्का खिंचाव":"");rect(c,895,112,365,102,12,"#fffffff4","#b6cbb8");txt(c,label,1077,137,18,"#254f3a","bold");if(d.phaseCountdown!==false)txt(c,Math.ceil(ph.remaining)+" सेकंड"+(ph.cycle?" · चक्र "+ph.cycle:""),1077,170,24,"#254f3a","bold");if(d.phaseProgressBar!==false){rect(c,920,185,315,12,6,"#dce9db");rect(c,920,185,315*clamp(ph.progress,0,1),12,6,"#397e66");}}
 if(d.showNextExercise!==false&&d.nextExercise!==false&&d.nextTitle){
   const seconds=Math.ceil(Math.max(0,s.duration-r)),soon=seconds<=(Number.isFinite(d.nextPreviewSeconds)?d.nextPreviewSeconds:5);
   if(soon){rect(c,125,699,1030,20,8,"#254f3a");txt(c,"अगला "+seconds+" सेकंड में: "+d.nextTitle,640,713,15,"#fff7e5","bold");}
@@ -1852,7 +1875,7 @@ function renderSingle(c,s,t,speaking){
  c.save();try{
   c.beginPath();c.rect(0,0,1280,720);c.clip();
   window.drawYogaChamputer(c,s,t,speaking);
-  c.save();c.translate(0,-48);yogaOverlay(c,s,t,false);c.restore();
+  retentionEducation(c,s,t);c.save();c.translate(0,-48);yogaOverlay(c,s,t,false);c.restore();
  }finally{c.restore();}
 }
 window.drawYogaSingle=function(c,s,t,speaking){c.save();try{c.setTransform(1,0,0,1,0,0);renderSingle(c,s,t,speaking)}finally{c.restore()}};
@@ -1862,6 +1885,7 @@ function renderPair(c,s,t,speaking){
   yogaPairPanel(c,s,t,speaking,false);
   yogaPairPanel(c,s,t,speaking,true);
   yogaPairHeader(c);
+  c.save();c.translate(0,pairHeader);retentionEducation(c,s,t);c.translate(1280,0);retentionEducation(c,s,t);c.restore();
   yogaOverlay(c,s,t,false);yogaOverlay(c,s,t,true);
  }finally{c.restore();}
 }
