@@ -105,7 +105,7 @@ function state(scene,time,mirror=false){
  return {beat,block,local,i,f,kind,theta,x,z,height,feet,limbs,mirror,phase:scene.mode==="performance"?"performance":scene.mode==="hook"?"hook":scene.mode==="cool"?"cool":beat<16?"demo":beat<32?"count":"music"};
 }
 function render(c,scene,time,opts={}){
- let m=state(scene,time,opts.mirror),flip=opts.mirror?-1:1,scale=opts.closeup?1.8:1.05,cx=442,base=580;
+ let m=state(scene,time,opts.mirror),flip=opts.mirror?-1:1,scale=1.05,cx=442,base=580;
  let g=c.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#16233d");g.addColorStop(.6,"#263b54");g.addColorStop(1,"#101e31");c.fillStyle=g;c.fillRect(0,0,1280,720);
  for(let j=0;j<6;j++){let x=70+j*150;c.fillStyle=["#bb85e40b","#55d8e80c","#f2b56b0c"][j%3];c.beginPath();c.moveTo(x,120);c.lineTo(x-150,590);c.lineTo(x+150,590);c.closePath();c.fill();}
  rect(c,32,140,820,473,18,"#263b503a","#52657c");for(let i=0;i<8;i++)line(c,[45,590-i*11],[838,590-i*11],"#7792ab28",1);
@@ -124,12 +124,29 @@ function render(c,scene,time,opts={}){
  if(profile>0){c.save();c.globalAlpha=profile;c.scale(si*flip>=0?1:-1,1);profileHead(c,[0,0],0,"",time,!!opts.speaking);c.restore();}
  if(front>0){c.save();c.globalAlpha=front;drawHead(c,[0,0],.04*Math.sin(TAU*m.local/4),"",time,!!opts.speaking,si*flip*.65,0);c.restore();}
  c.restore();arm(ll[1],false);c.restore();
- rect(c,874,140,374,473,18,"#f4f5f2");txt(c,"कदमों का नक्शा",1061,180,25,"#213b4d","bold");txt(c,opts.mirror?"मिरर व्यू · अपनी दिशा में":"चैम्प्यूटर की दिशा",1061,211,15,"#53717e");
- const gx=1061,gy=365,k=.94;
- for(let j=-2;j<=2;j++){line(c,[gx+j*52,245],[gx+j*52,482],"#cbd8d7",1);line(c,[938,gy+j*52],[1184,gy+j*52],"#cbd8d7",1);}
- for(let j=0;j<2;j++){let f=m.feet[j],x=gx+flip*f.x*k,y=gy-f.z*k;c.save();c.translate(x,y);c.rotate(-flip*f.yaw);ellipse(c,0,0,12,21,f.moving?"#d68d43":"#198da8");c.restore();txt(c,j===0?"R":"L",x,y+4,11,"white","bold");}
- let bx=gx+flip*m.x*k,by=gy-m.z*k,dir=[flip*Math.sin(m.theta),-Math.cos(m.theta)];ellipse(c,bx,by,5,5,"#203d4c");line(c,[bx,by],[bx+dir[0]*37,by+dir[1]*37],"#203d4c",3);
- txt(c,names[m.kind]||m.kind,1061,515,24,"#1c4250","bold");txt(c,"R दायां  ·  L बायां",1061,548,17,"#4b6671");txt(c,"नारंगी = चलने वाला पैर",1061,575,16,"#4b6671");
+ // Synchronized dual view: draw the very same solved legs again, without
+ // advancing the animation or changing the full-body camera.
+ txt(c,"पूरा डांस",115,169,18,"#d2e6f1","bold");
+ rect(c,874,140,374,473,18,"#f4f5f2");
+ txt(c,"पैरों की क्लोज़अप",1061,173,24,"#213b4d","bold");
+ rect(c,888,188,346,274,12,"#263b54");
+ c.save();c.beginPath();c.rect(889,189,344,272);c.clip();
+ for(let j=0;j<5;j++)line(c,[890,451-j*13],[1232,451-j*13],"#7792ab40",1);
+ const projected=m.feet.map(f=>P([f.x,f.z,0]));
+ const center=(projected[0][0]+projected[1][0])/2;
+ const floor=(projected[0][1]+projected[1][1])/2;
+ const zoom=Math.min(1.85,280/(Math.abs(projected[0][0]-projected[1][0])+75));
+ c.translate(1061,415);c.scale(zoom,zoom);c.translate(-center,-floor);
+ for(let j=0;j<2;j++){let f=m.feet[j],p=projected[j];ellipse(c,p[0],p[1]+5,22,7,f.moving?"#f6b75cbb":"#0a132b88");}
+ leg(ll[0],true);leg(ll[1],false);
+ // Highlight movement under the actual animated shoe, synchronized with the map.
+ for(let j=0;j<2;j++){let f=m.feet[j],p=projected[j];txt(c,["R","L"][j],p[0],p[1]+23,13,f.moving?"#ffd181":"#d6e8ef","bold");}
+ c.restore();
+ txt(c,"कदमों का नक्शा",1061,486,16,"#213b4d","bold");
+ const gx=1061,gy=544,k=.73;
+ for(let j=-2;j<=2;j++){line(c,[gx+j*45,499],[gx+j*45,590],"#cbd8d7",1);line(c,[940,gy+j*22],[1182,gy+j*22],"#cbd8d7",1);}
+ for(let j=0;j<2;j++){let f=m.feet[j],x=gx+flip*f.x*k,y=gy-f.z*k;c.save();c.translate(x,y);c.rotate(-flip*f.yaw);ellipse(c,0,0,9,13,f.moving?"#d68d43":"#198da8");c.restore();txt(c,["R","L"][j],x,y+3,10,"white","bold");}
+ txt(c,"नारंगी = चलने वाला पैर",1061,605,14,"#4b6671");
  txt(c,scene.title,640,45,32,"#f4f4ed","bold");txt(c,"CHAMPUTER  ·  DANCE STUDIO",640,76,14,"#a7c9d9","bold");
  let phase={demo:"देखकर सीखें",count:"गिनती के साथ",music:"संगीत के साथ",performance:"डांस करें!",hook:"चलिए नाचें!",cool:"आराम से समाप्त करें"}[m.phase];
  txt(c,phase,430,112,22,"#f4d49a","bold");txt(c,String(Math.round(scene.bpm*(opts.speed||1)))+" BPM",1060,111,18,"#c2d6df");
